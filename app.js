@@ -14,6 +14,7 @@ import { buildHolidayMap, fetchHolidaySchedule } from "./holiday-service.js";
 
 const STORAGE_KEY = "salary-calculator-state-v3";
 const LEGACY_STORAGE_KEY = "salary-calculator-state-v1";
+const VAULTS_STORAGE_KEY = "salary-calculator-vaults-v1";
 const MIN_YEAR = 2000;
 const MAX_YEAR = 2100;
 const OFFICIAL_2026_URL =
@@ -56,6 +57,16 @@ const elements = {
   workerAvatar: document.querySelector("#workerAvatar"),
   workerName: document.querySelector("#workerName"),
   workerPay: document.querySelector("#workerPay"),
+  accessScreen: document.querySelector("#accessScreen"),
+  accessForm: document.querySelector("#accessForm"),
+  accessTitle: document.querySelector("#accessTitle"),
+  accessCopy: document.querySelector("#accessCopy"),
+  accessCode: document.querySelector("#accessCode"),
+  accessConfirmWrap: document.querySelector("#accessConfirmWrap"),
+  accessConfirm: document.querySelector("#accessConfirm"),
+  accessError: document.querySelector("#accessError"),
+  accessSubmit: document.querySelector("#accessSubmit"),
+  accessSwitch: document.querySelector("#accessSwitch"),
   onboardingScreen: document.querySelector("#onboardingScreen"),
   appShell: document.querySelector("#appShell"),
   firstWorkerForm: document.querySelector("#firstWorkerForm"),
@@ -127,6 +138,7 @@ const elements = {
   holidayDataStatus: document.querySelector("#holidayDataStatus"),
   syncHolidayButton: document.querySelector("#syncHolidayButton"),
   resetMonthButton: document.querySelector("#resetMonthButton"),
+  lockVaultButton: document.querySelector("#lockVaultButton"),
   deleteWorkerButton: document.querySelector("#deleteWorkerButton"),
   saveSettingsButton: document.querySelector("#saveSettingsButton"),
   exportSheet: document.querySelector("#exportSheet"),
@@ -145,7 +157,12 @@ const holidayMapCache = new Map();
 const holidayAttemptedYears = new Set();
 const holidayLoadingYears = new Set();
 
-let state = loadState();
+let state = null;
+let vaults = loadVaults();
+let activeVaultId = null;
+let activeVaultKey = null;
+let accessMode = vaults.length > 0 ? "unlock" : "create";
+let saveQueue = Promise.resolve();
 let viewYear = clampYear(now.getFullYear());
 let viewMonth = now.getMonth();
 let pickerYear = viewYear;
@@ -156,17 +173,10 @@ let saveStatusTimer = null;
 let exportData = null;
 let exportBusy = false;
 
-if (state.workers.length > 0) {
-  ensureMonth(viewYear, viewMonth, getActiveWorker());
-  render();
-  saveState();
-  ensureHolidayData(viewYear);
-} else {
-  showOnboarding();
-}
+renderAccessScreen();
 registerServiceWorker();
 
-function loadState() {
+function loadLegacyState() {
   try {
     const current = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
     if (current) return normalizeState(current);
@@ -191,6 +201,214 @@ function loadState() {
     workers: [],
     holidayYears: {},
   };
+}
+
+function createEmptyState() {
+  return {
+    version: 3,
+    activeWorkerId: null,
+    workers: [],
+    holidayYears: {},
+  };
+}
+
+function loadVaults() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(VAULTS_STORAGE_KEY) || "[]");
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (vault) =>
+        vault?.id &&
+        vault?.salt &&
+        vault?.iv &&
+        vault?.data &&
+        typeof vault.data === "string",
+    );
+  } catch {
+    return [];
+  }
+}
+
+function renderAccessScreen() {
+  elements.accessScreen.hidden = false;
+  elements.onboardingScreen.hidden = true;
+  elements.appShell.hidden = true;
+  elements.accessError.hidden = true;
+  elements.accessError.textContent = "";
+
+  const isCreate = accessMode === "create";
+  elements.accessTitle.textContent = isCreate ? "创建私人访问码" : "打开私人账本";
+  elements.accessCopy.textContent = isCreate
+    ? "访问码用于在本机加密保护你的阿姨和工资记录，不会上传服务器。请记住访问码，遗失后无法恢复。"
+    : "输入你自己的访问码。没有访问码时不会显示任何阿姨或工资信息。";
+  elements.accessConfirmWrap.hidden = !isCreate;
+  elements.accessConfirm.required = isCreate;
+  elements.accessSubmit.textContent = isCreate ? "创建私人账本" : "解锁账本";
+  elements.accessSwitch.textContent = isCreate
+    ? "已有账本，输入访问码"
+    : "创建自己的新账本";
+  elements.accessCode.value = "";
+  elements.accessConfirm.value = "";
+  elements.accessCode.autocomplete = isCreate ? "new-password" : "current-password";
+  window.requestAnimationFrame(() => elements.accessCode.focus({ preventScroll: true }));
+}
+
+async function handleAccessSubmit(event) {
+  event.preventDefault();
+  const code = elements.accessCode.value.trim();
+  elements.accessError.hidden = true;
+
+  if (code.length < 4) {
+    showAccessError("访问码至少需要 4 位");
+    return;
+  }
+
+  if (accessMode === "create") {
+    if (elements.accessConfirm.value.trim() !== code) {
+      showAccessError("两次输入的访问码不一致");
+      return;
+    }
+    await createPrivateVault(code);
+  } else {
+    await unlockPrivateVault(code);
+  }
+}
+
+async function createPrivateVault(code) {
+  elements.accessSubmit.disabled = true;
+  elements.accessSubmit.textContent = "正在创建";
+
+  try {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const key = await deriveVaultKey(code, salt);
+    const initialState =
+      vaults.length === 0
+        ? loadLegacyState() || createEmptyState()
+        : createEmptyState();
+    const encrypted = await encryptJson(initialState, key);
+    const vault = {
+      id: createId(),
+      salt: bytesToBase64(salt),
+      iv: encrypted.iv,
+      data: encrypted.data,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    vaults.push(vault);
+    localStorage.setItem(VAULTS_STORAGE_KEY, JSON.stringify(vaults));
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
+    activeVaultId = vault.id;
+    activeVaultKey = key;
+    state = normalizeState(initialState);
+    enterPrivateWorkspace();
+  } catch {
+    showAccessError("账本创建失败，请确认浏览器支持加密存储");
+  } finally {
+    elements.accessSubmit.disabled = false;
+    elements.accessSubmit.textContent = "创建私人账本";
+  }
+}
+
+async function unlockPrivateVault(code) {
+  elements.accessSubmit.disabled = true;
+  elements.accessSubmit.textContent = "正在解锁";
+
+  try {
+    for (const vault of vaults) {
+      try {
+        const key = await deriveVaultKey(code, base64ToBytes(vault.salt));
+        const decrypted = await decryptJson(vault, key);
+        activeVaultId = vault.id;
+        activeVaultKey = key;
+        state = normalizeState(decrypted);
+        enterPrivateWorkspace();
+        return;
+      } catch {
+        // Try the next local vault with the same access code.
+      }
+    }
+    showAccessError("访问码不正确，没有打开任何账本");
+  } finally {
+    elements.accessSubmit.disabled = false;
+    elements.accessSubmit.textContent = "解锁账本";
+  }
+}
+
+function enterPrivateWorkspace() {
+  elements.accessScreen.hidden = true;
+  vaults = loadVaults();
+
+  if (state.workers.length > 0) {
+    elements.onboardingScreen.hidden = true;
+    elements.appShell.hidden = false;
+    ensureMonth(viewYear, viewMonth, getActiveWorker());
+    render();
+    saveState();
+    ensureHolidayData(viewYear);
+  } else {
+    showOnboarding();
+  }
+}
+
+function showAccessError(message) {
+  elements.accessError.textContent = message;
+  elements.accessError.hidden = false;
+  elements.accessCode.focus({ preventScroll: true });
+}
+
+async function deriveVaultKey(code, salt) {
+  const encoder = new TextEncoder();
+  const material = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(code),
+    "PBKDF2",
+    false,
+    ["deriveKey"],
+  );
+  return crypto.subtle.deriveKey(
+    {
+      name: "PBKDF2",
+      salt,
+      iterations: 180000,
+      hash: "SHA-256",
+    },
+    material,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"],
+  );
+}
+
+async function encryptJson(value, key) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const encoded = new TextEncoder().encode(JSON.stringify(value));
+  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, encoded);
+  return {
+    iv: bytesToBase64(iv),
+    data: bytesToBase64(new Uint8Array(encrypted)),
+  };
+}
+
+async function decryptJson(vault, key) {
+  const decrypted = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: base64ToBytes(vault.iv) },
+    key,
+    base64ToBytes(vault.data),
+  );
+  return JSON.parse(new TextDecoder().decode(decrypted));
+}
+
+function bytesToBase64(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+function base64ToBytes(value) {
+  const binary = atob(value);
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
 }
 
 function normalizeState(rawState) {
@@ -278,16 +496,33 @@ function normalizeMonthRecord(record) {
 }
 
 function saveState() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    elements.dataStatus.textContent = "已保存";
-    clearTimeout(saveStatusTimer);
-    saveStatusTimer = window.setTimeout(() => {
-      elements.dataStatus.textContent = "已保存";
-    }, 700);
-  } catch {
-    elements.dataStatus.textContent = "保存失败";
-  }
+  if (!state || !activeVaultId || !activeVaultKey) return saveQueue;
+
+  const snapshot = JSON.parse(JSON.stringify(state));
+  elements.dataStatus.textContent = "加密保存中";
+  saveQueue = saveQueue
+    .then(async () => {
+      const encrypted = await encryptJson(snapshot, activeVaultKey);
+      const index = vaults.findIndex((vault) => vault.id === activeVaultId);
+      if (index < 0) throw new Error("Vault not found");
+      vaults[index] = {
+        ...vaults[index],
+        iv: encrypted.iv,
+        data: encrypted.data,
+        updatedAt: new Date().toISOString(),
+      };
+      localStorage.setItem(VAULTS_STORAGE_KEY, JSON.stringify(vaults));
+      elements.dataStatus.textContent = "已加密保存";
+      clearTimeout(saveStatusTimer);
+      saveStatusTimer = window.setTimeout(() => {
+        elements.dataStatus.textContent = "已加密保存";
+      }, 700);
+    })
+    .catch(() => {
+      elements.dataStatus.textContent = "保存失败";
+    });
+
+  return saveQueue;
 }
 
 function getActiveWorker() {
@@ -299,6 +534,7 @@ function getActiveWorker() {
 }
 
 function showOnboarding() {
+  elements.accessScreen.hidden = true;
   elements.appShell.hidden = true;
   elements.onboardingScreen.hidden = false;
   window.requestAnimationFrame(() => elements.firstWorkerName.focus({ preventScroll: true }));
@@ -1353,6 +1589,17 @@ function closeExportSheet() {
   closeSheet(elements.exportSheet, elements.exportBackdrop);
 }
 
+async function lockCurrentVault() {
+  await saveState();
+  closeAllSheets(false);
+  state = null;
+  activeVaultId = null;
+  activeVaultKey = null;
+  vaults = loadVaults();
+  accessMode = vaults.length > 0 ? "unlock" : "create";
+  renderAccessScreen();
+}
+
 function showToast(message) {
   elements.toastText.textContent = message;
   elements.toast.classList.add("is-visible");
@@ -1462,6 +1709,12 @@ elements.calendarGrid.addEventListener("click", (event) => {
   openDaySheet(dayCell.dataset.date);
 });
 
+elements.accessForm.addEventListener("submit", handleAccessSubmit);
+elements.accessSwitch.addEventListener("click", () => {
+  accessMode = accessMode === "create" ? "unlock" : "create";
+  renderAccessScreen();
+});
+
 elements.previousMonth.addEventListener("click", () => changeMonth(-1));
 elements.nextMonth.addEventListener("click", () => changeMonth(1));
 elements.calendarHeading.addEventListener("click", openMonthPicker);
@@ -1518,6 +1771,7 @@ elements.settingsClose.addEventListener("click", closeSettings);
 elements.settingsBackdrop.addEventListener("click", closeSettings);
 elements.saveSettingsButton.addEventListener("click", saveSettings);
 elements.resetMonthButton.addEventListener("click", resetCurrentMonth);
+elements.lockVaultButton.addEventListener("click", lockCurrentVault);
 elements.deleteWorkerButton.addEventListener("click", deleteCurrentWorker);
 elements.syncHolidayButton.addEventListener("click", () => syncHolidayYear(viewYear, true));
 
@@ -1537,9 +1791,5 @@ document.addEventListener("keydown", (event) => {
 });
 
 window.addEventListener("storage", (event) => {
-  if (event.key !== STORAGE_KEY) return;
-  state = loadState();
-  ensureMonth(viewYear, viewMonth);
-  holidayMapCache.clear();
-  render();
+  if (event.key === VAULTS_STORAGE_KEY) vaults = loadVaults();
 });

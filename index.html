@@ -154,6 +154,59 @@
       </symbol>
     </svg>
 
+    <section class="access-screen" id="accessScreen" hidden>
+      <div class="access-card">
+        <div class="access-mark" aria-hidden="true">
+          <svg class="icon"><use href="#icon-lock"></use></svg>
+        </div>
+        <p class="onboarding-kicker">加密私人账本</p>
+        <h1 id="accessTitle">创建私人访问码</h1>
+        <p class="onboarding-copy" id="accessCopy">
+          访问码用于在本机加密保护你的阿姨和工资记录，不会上传服务器。
+        </p>
+        <form id="accessForm" class="onboarding-form">
+          <label class="field-label" for="accessCode">
+            <span>访问码</span>
+            <span class="input-wrap">
+              <input
+                id="accessCode"
+                type="password"
+                inputmode="numeric"
+                minlength="4"
+                maxlength="32"
+                autocomplete="new-password"
+                placeholder="至少 4 位"
+                required
+              />
+            </span>
+          </label>
+          <label class="field-label" id="accessConfirmWrap" for="accessConfirm">
+            <span>确认访问码</span>
+            <span class="input-wrap">
+              <input
+                id="accessConfirm"
+                type="password"
+                inputmode="numeric"
+                minlength="4"
+                maxlength="32"
+                autocomplete="new-password"
+                placeholder="再次输入访问码"
+              />
+            </span>
+          </label>
+          <p class="access-error" id="accessError" hidden></p>
+          <button class="primary-button" id="accessSubmit" type="submit">创建账本</button>
+        </form>
+        <button class="access-switch" id="accessSwitch" type="button">
+          已有账本，输入访问码
+        </button>
+        <p class="privacy-note">
+          <svg class="icon"><use href="#icon-lock"></use></svg>
+          不同访问码的数据互相隔离，仅保存在当前设备
+        </p>
+      </div>
+    </section>
+
     <section class="onboarding-screen" id="onboardingScreen" hidden>
       <div class="onboarding-card">
         <div class="onboarding-mark" aria-hidden="true">
@@ -218,7 +271,7 @@
       </div>
     </section>
 
-    <div class="app-shell" id="appShell">
+    <div class="app-shell" id="appShell" hidden>
       <header class="topbar">
         <div class="brand">
           <div class="brand-mark" aria-hidden="true">
@@ -748,6 +801,11 @@
       <button class="reset-button" id="resetMonthButton" type="button">
         <svg class="icon"><use href="#icon-rotate-ccw"></use></svg>
         恢复本月未锁定排班
+      </button>
+
+      <button class="reset-button" id="lockVaultButton" type="button">
+        <svg class="icon"><use href="#icon-lock"></use></svg>
+        锁定账本并切换用户
       </button>
 
       <button class="danger-button" id="deleteWorkerButton" type="button">

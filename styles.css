@@ -101,7 +101,8 @@ a {
     calc(24px + var(--safe-bottom));
 }
 
-.onboarding-screen {
+.onboarding-screen,
+.access-screen {
   display: grid;
   width: min(100%, 480px);
   min-height: 100dvh;
@@ -111,7 +112,8 @@ a {
   place-items: center;
 }
 
-.onboarding-card {
+.onboarding-card,
+.access-card {
   width: 100%;
   padding: 25px 21px 20px;
   border: 1px solid var(--line);
@@ -120,7 +122,8 @@ a {
   box-shadow: var(--shadow);
 }
 
-.onboarding-mark {
+.onboarding-mark,
+.access-mark {
   display: grid;
   width: 58px;
   height: 58px;
@@ -132,9 +135,17 @@ a {
   box-shadow: 0 10px 24px rgba(140, 99, 105, 0.2);
 }
 
-.onboarding-mark .icon {
+.onboarding-mark .icon,
+.access-mark .icon {
   width: 27px;
   height: 27px;
+}
+
+.access-mark {
+  width: 54px;
+  height: 54px;
+  color: #fff8f5;
+  background: var(--sage);
 }
 
 .onboarding-mark span {
@@ -149,13 +160,15 @@ a {
   letter-spacing: 0.08em;
 }
 
-.onboarding-card h1 {
+.onboarding-card h1,
+.access-card h1 {
   margin: 0;
   font-size: 27px;
   letter-spacing: -0.035em;
 }
 
-.onboarding-copy {
+.onboarding-copy,
+.access-card .onboarding-copy {
   margin: 9px 0 20px;
   color: var(--ink-soft);
   font-size: 12px;
@@ -165,6 +178,28 @@ a {
 .onboarding-form {
   display: grid;
   gap: 13px;
+}
+
+.access-error {
+  margin: -2px 0 0;
+  padding: 9px 10px;
+  border-radius: 7px;
+  color: var(--danger);
+  background: #fdf0f1;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.access-switch {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 12px;
+  border: 0;
+  color: var(--sage-deep);
+  background: transparent;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 650;
 }
 
 .privacy-note {
