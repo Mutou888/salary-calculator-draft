@@ -1,0 +1,26 @@
+{
+  "name": "salary-calculator-app",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:web": "node scripts/build-web.mjs",
+    "sync": "npm run build:web && cap sync",
+    "android:debug": "npm run sync && cd android && ./gradlew assembleDebug",
+    "android:release": "npm run sync && cd android && ./gradlew assembleRelease",
+    "ios:sync": "npm run sync && cap sync ios",
+    "ios:open": "npm run ios:sync && cap open ios",
+    "assets": "npx capacitor-assets generate --iconBackgroundColor '#f3efed' --splashBackgroundColor '#f3efed'"
+  },
+  "dependencies": {
+    "@capacitor/android": "5.7.8",
+    "@capacitor/core": "5.7.8",
+    "@capacitor/filesystem": "5.2.1",
+    "@capacitor/ios": "5.7.8",
+    "@capacitor/share": "5.0.7"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "3.0.5",
+    "@capacitor/cli": "5.7.8"
+  }
+}

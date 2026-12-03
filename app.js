@@ -1480,6 +1480,11 @@ async function generateLongImage() {
 async function saveImageToAlbum() {
   if (!exportData?.blob) return;
 
+  if (isNativeApp()) {
+    await shareImageNatively();
+    return;
+  }
+
   const file = new File([exportData.blob], exportData.filename, { type: "image/png" });
   if (navigator.canShare?.({ files: [file] })) {
     try {
@@ -1493,6 +1498,54 @@ async function saveImageToAlbum() {
 
   elements.downloadImageLink.click();
   showToast("长图已开始下载");
+}
+
+async function shareImageNatively() {
+  const plugins = window.Capacitor?.Plugins;
+  const filesystem = plugins?.Filesystem;
+  const share = plugins?.Share;
+
+  if (!filesystem || !share) {
+    showToast("系统分享组件未加载");
+    return;
+  }
+
+  try {
+    const base64 = await blobToBase64(exportData.blob);
+    await filesystem.writeFile({
+      path: exportData.filename,
+      data: base64,
+      directory: "CACHE",
+      recursive: true,
+    });
+    const { uri } = await filesystem.getUri({
+      path: exportData.filename,
+      directory: "CACHE",
+    });
+    await share.share({
+      title: "本期工资记录",
+      text: "薪水计算器工资长图",
+      url: uri,
+      files: [uri],
+      dialogTitle: "保存或分享工资长图",
+    });
+  } catch (error) {
+    if (error?.message?.toLowerCase().includes("cancel")) return;
+    showToast("分享失败，请稍后重试");
+  }
+}
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+function isNativeApp() {
+  return Boolean(window.Capacitor?.isNativePlatform?.());
 }
 
 function openSheet(sheet, backdrop) {
@@ -1582,7 +1635,13 @@ function showToast(message) {
 }
 
 function registerServiceWorker() {
-  if (!("serviceWorker" in navigator) || location.protocol === "file:") return;
+  if (
+    isNativeApp() ||
+    !("serviceWorker" in navigator) ||
+    location.protocol === "file:"
+  ) {
+    return;
+  }
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   });
@@ -1756,6 +1815,11 @@ elements.templateControl.addEventListener("click", (event) => {
 elements.exportClose.addEventListener("click", closeExportSheet);
 elements.exportBackdrop.addEventListener("click", closeExportSheet);
 elements.shareImageButton.addEventListener("click", saveImageToAlbum);
+elements.downloadImageLink.addEventListener("click", (event) => {
+  if (!isNativeApp()) return;
+  event.preventDefault();
+  saveImageToAlbum();
+});
 
 document.addEventListener("keydown", (event) => {
   if (event.key !== "Escape") return;

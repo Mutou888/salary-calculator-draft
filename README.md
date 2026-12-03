@@ -25,6 +25,17 @@ python3 -m http.server 4173
 
 打开 `http://localhost:4173`。在 iPhone Safari 中打开后，可通过“共享 -> 添加到主屏幕”作为独立应用使用。
 
+## iOS / Android APP
+
+原生工程位于 `ios/` 和 `android/`，使用 Capacitor 5 打包，应用 ID 为
+`com.mutou888.salarycalculator`。
+
+- Android 工程可以生成可直接安装的 APK，也可以改为签名 AAB 上传 Google Play。
+- iOS 工程可以打开 `ios/App/App.xcworkspace`，配置 Apple Developer Team 后归档上传 TestFlight / App Store。
+- 原生 APP 中的工资长图会调用系统分享面板保存到相册或发送给阿姨。
+
+完整构建说明见 [NATIVE_BUILD.md](./NATIVE_BUILD.md)。
+
 ## 测试
 
 ```bash

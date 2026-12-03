@@ -1,0 +1,9 @@
+{
+  "appId": "com.mutou888.salarycalculator",
+  "appName": "薪水计算器",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "capacitor"
+  }
+}
