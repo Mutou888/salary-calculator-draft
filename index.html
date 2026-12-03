@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f3efed" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="薪水计算器" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta
+      name="description"
+      content="多人使用的阿姨排班与工资记录工具，支持跨年度节假日、记录锁定和长图导出。"
+    />
+    <title>薪水计算器</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <svg class="icon-sprite" aria-hidden="true">
+      <symbol id="icon-calculator" viewBox="0 0 24 24">
+        <rect width="16" height="20" x="4" y="2" rx="2"></rect>
+        <line x1="8" x2="16" y1="6" y2="6"></line>
+        <line x1="16" x2="16" y1="14" y2="18"></line>
+        <path d="M16 10h.01"></path>
+        <path d="M12 10h.01"></path>
+        <path d="M8 10h.01"></path>
+        <path d="M12 14h.01"></path>
+        <path d="M8 14h.01"></path>
+        <path d="M12 18h.01"></path>
+        <path d="M8 18h.01"></path>
+      </symbol>
+      <symbol id="icon-settings" viewBox="0 0 24 24">
+        <path
+          d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"
+        ></path>
+        <circle cx="12" cy="12" r="3"></circle>
+      </symbol>
+      <symbol id="icon-chevron-left" viewBox="0 0 24 24">
+        <path d="m15 18-6-6 6-6"></path>
+      </symbol>
+      <symbol id="icon-chevron-right" viewBox="0 0 24 24">
+        <path d="m9 18 6-6-6-6"></path>
+      </symbol>
+      <symbol id="icon-chevron-down" viewBox="0 0 24 24">
+        <path d="m6 9 6 6 6-6"></path>
+      </symbol>
+      <symbol id="icon-calendar" viewBox="0 0 24 24">
+        <path d="M8 2v4"></path>
+        <path d="M16 2v4"></path>
+        <rect width="18" height="18" x="3" y="4" rx="2"></rect>
+        <path d="M3 10h18"></path>
+        <path d="M8 14h.01"></path>
+        <path d="M12 14h.01"></path>
+        <path d="M16 14h.01"></path>
+        <path d="M8 18h.01"></path>
+        <path d="M12 18h.01"></path>
+        <path d="M16 18h.01"></path>
+      </symbol>
+      <symbol id="icon-moon" viewBox="0 0 24 24">
+        <path d="M20.985 12.486a8.5 8.5 0 1 1-9.47-9.47 7 7 0 0 0 9.47 9.47Z"></path>
+      </symbol>
+      <symbol id="icon-briefcase" viewBox="0 0 24 24">
+        <path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+        <rect width="20" height="14" x="2" y="6" rx="2"></rect>
+      </symbol>
+      <symbol id="icon-info" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10"></circle>
+        <path d="M12 16v-4"></path>
+        <path d="M12 8h.01"></path>
+      </symbol>
+      <symbol id="icon-x" viewBox="0 0 24 24">
+        <path d="M18 6 6 18"></path>
+        <path d="m6 6 12 12"></path>
+      </symbol>
+      <symbol id="icon-check" viewBox="0 0 24 24">
+        <path d="M20 6 9 17l-5-5"></path>
+      </symbol>
+      <symbol id="icon-rotate-ccw" viewBox="0 0 24 24">
+        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+        <path d="M3 3v5h5"></path>
+      </symbol>
+      <symbol id="icon-users" viewBox="0 0 24 24">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+        <circle cx="9" cy="7" r="4"></circle>
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+      </symbol>
+      <symbol id="icon-user-plus" viewBox="0 0 24 24">
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+        <circle cx="9" cy="7" r="4"></circle>
+        <line x1="19" x2="19" y1="8" y2="14"></line>
+        <line x1="22" x2="16" y1="11" y2="11"></line>
+      </symbol>
+      <symbol id="icon-save" viewBox="0 0 24 24">
+        <path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path>
+        <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path>
+        <path d="M7 3v4a1 1 0 0 0 1 1h7"></path>
+      </symbol>
+      <symbol id="icon-download" viewBox="0 0 24 24">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+        <path d="m7 10 5 5 5-5"></path>
+        <path d="M12 15V3"></path>
+      </symbol>
+      <symbol id="icon-lock" viewBox="0 0 24 24">
+        <rect width="18" height="11" x="3" y="11" rx="2"></rect>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+      </symbol>
+      <symbol id="icon-refresh" viewBox="0 0 24 24">
+        <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+        <path d="M3 3v5h5"></path>
+        <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+        <path d="M16 16h5v5"></path>
+      </symbol>
+      <symbol id="icon-share" viewBox="0 0 24 24">
+        <circle cx="18" cy="5" r="3"></circle>
+        <circle cx="6" cy="12" r="3"></circle>
+        <circle cx="18" cy="19" r="3"></circle>
+        <line x1="8.59" x2="15.42" y1="13.51" y2="17.49"></line>
+        <line x1="15.41" x2="8.59" y1="6.51" y2="10.49"></line>
+      </symbol>
+      <symbol id="icon-trash" viewBox="0 0 24 24">
+        <path d="M3 6h18"></path>
+        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path>
+        <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+        <line x1="10" x2="10" y1="11" y2="17"></line>
+        <line x1="14" x2="14" y1="11" y2="17"></line>
+      </symbol>
+      <symbol id="icon-sparkles" viewBox="0 0 24 24">
+        <path
+          d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"
+        ></path>
+        <path d="M20 3v4"></path>
+        <path d="M22 5h-4"></path>
+      </symbol>
+      <symbol id="icon-image" viewBox="0 0 24 24">
+        <rect width="18" height="18" x="3" y="3" rx="2"></rect>
+        <circle cx="9" cy="9" r="2"></circle>
+        <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path>
+      </symbol>
+      <symbol id="icon-plus" viewBox="0 0 24 24">
+        <path d="M5 12h14"></path>
+        <path d="M12 5v14"></path>
+      </symbol>
+      <symbol id="icon-minus" viewBox="0 0 24 24">
+        <path d="M5 12h14"></path>
+      </symbol>
+    </svg>
+
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg class="icon"><use href="#icon-calculator"></use></svg>
+            <span class="export-glyph">薪</span>
+          </div>
+          <div>
+            <p class="brand-kicker">
+              <svg class="icon inline-sparkle"><use href="#icon-sparkles"></use></svg>
+              温柔记账
+            </p>
+            <h1>薪水计算器</h1>
+          </div>
+        </div>
+        <button
+          class="icon-button interactive-only"
+          id="settingsButton"
+          type="button"
+          aria-label="工资设置"
+        >
+          <svg class="icon"><use href="#icon-settings"></use></svg>
+        </button>
+      </header>
+
+      <main>
+        <button
+          class="worker-switcher"
+          id="workerSwitcher"
+          type="button"
+          aria-label="切换阿姨"
+        >
+          <span class="worker-avatar" id="workerAvatar">阿</span>
+          <span class="worker-copy">
+            <small>当前阿姨</small>
+            <strong id="workerName">阿姨</strong>
+          </span>
+          <span class="worker-pay" id="workerPay">¥9,500 / 26 天</span>
+          <svg class="icon worker-chevron"><use href="#icon-chevron-down"></use></svg>
+        </button>
+
+        <section class="salary-overview" aria-labelledby="salaryHeading">
+          <div class="overview-topline">
+            <h2 id="salaryHeading">本月应发</h2>
+            <span class="settlement-badge" id="settlementBadge">实时结算</span>
+          </div>
+
+          <div class="salary-amount">
+            <span class="currency">¥</span>
+            <span id="salaryAmount">9,865.38</span>
+          </div>
+
+          <div class="salary-subline">
+            <span id="salaryPeriod">2026年12月</span>
+            <span class="subline-divider" aria-hidden="true"></span>
+            <span>日薪 <strong id="dailyRate">¥365.38</strong></span>
+          </div>
+
+          <div class="stat-row" aria-label="本月统计">
+            <div class="stat-item">
+              <span class="stat-number" id="workDayCount">27</span>
+              <span class="stat-label">上班天数</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-number" id="restDayCount">4</span>
+              <span class="stat-label">休息天数</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-number" id="holidayDayCount">0</span>
+              <span class="stat-label">法定假日</span>
+            </div>
+          </div>
+
+          <div class="salary-progress">
+            <div class="progress-copy">
+              <span>计薪 <strong id="paidDayCount">27.00</strong> 天</span>
+              <span id="baseComparison">多 ¥365.38</span>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <span class="progress-fill" id="progressFill"></span>
+            </div>
+          </div>
+        </section>
+
+        <div class="quick-actions interactive-only">
+          <button class="save-button" id="saveRecordButton" type="button">
+            <svg class="icon"><use href="#icon-save"></use></svg>
+            <span id="saveRecordLabel">保存记录</span>
+          </button>
+          <button class="export-button" id="exportButton" type="button">
+            <svg class="icon"><use href="#icon-download"></use></svg>
+            <span id="exportButtonLabel">长图下载</span>
+          </button>
+        </div>
+
+        <div class="lock-status" id="lockStatus" hidden>
+          <svg class="icon"><use href="#icon-lock"></use></svg>
+          <span id="lockStatusText">已保存至 12月3日</span>
+        </div>
+
+        <section class="calendar-section" aria-labelledby="calendarHeading">
+          <div class="month-switcher">
+            <button
+              class="icon-button month-arrow interactive-only"
+              id="previousMonth"
+              type="button"
+              aria-label="上个月"
+            >
+              <svg class="icon"><use href="#icon-chevron-left"></use></svg>
+            </button>
+            <button class="month-heading" id="calendarHeading" type="button">
+              <svg class="icon month-icon"><use href="#icon-calendar"></use></svg>
+              <span id="monthTitle">2026年12月</span>
+              <svg class="icon month-chevron interactive-only">
+                <use href="#icon-chevron-down"></use>
+              </svg>
+            </button>
+            <button
+              class="icon-button month-arrow interactive-only"
+              id="nextMonth"
+              type="button"
+              aria-label="下个月"
+            >
+              <svg class="icon"><use href="#icon-chevron-right"></use></svg>
+            </button>
+          </div>
+
+          <div class="calendar-subbar">
+            <span class="schedule-pill" id="schedulePill">单休排班</span>
+            <button class="text-button interactive-only" id="todayButton" type="button">
+              回到今天
+            </button>
+          </div>
+
+          <div class="weekday-row" aria-hidden="true">
+            <span>一</span>
+            <span>二</span>
+            <span>三</span>
+            <span>四</span>
+            <span>五</span>
+            <span>六</span>
+            <span>日</span>
+          </div>
+
+          <div class="calendar-grid" id="calendarGrid" aria-label="月度排班日历"></div>
+
+          <div class="calendar-legend" aria-label="日历图例">
+            <span><i class="legend-dot work-dot"></i>上班</span>
+            <span><i class="legend-dot rest-dot"></i>休息</span>
+            <span><i class="legend-dot statutory-dot"></i>法定</span>
+            <span><i class="legend-dot makeup-dot"></i>调休</span>
+          </div>
+        </section>
+
+        <section class="pay-detail" aria-labelledby="payDetailHeading">
+          <div class="section-heading">
+            <div>
+              <p class="section-kicker">本月构成</p>
+              <h2 id="payDetailHeading">工资明细</h2>
+            </div>
+            <div class="detail-total" id="detailTotal">¥9,865.38</div>
+          </div>
+
+          <div class="detail-list">
+            <div class="detail-row">
+              <div>
+                <span>出勤日工资</span>
+                <small id="attendanceFormula">27 天 × ¥365.38</small>
+              </div>
+              <strong id="attendancePay">¥9,865.38</strong>
+            </div>
+            <div class="detail-row">
+              <div>
+                <span>法定假日带薪</span>
+                <small id="holidayRestFormula">0 天 × ¥365.38</small>
+              </div>
+              <strong id="holidayRestPay">¥0.00</strong>
+            </div>
+            <div class="detail-row">
+              <div>
+                <span>法定假日加班补贴</span>
+                <small id="overtimeFormula">0 个加班倍数</small>
+              </div>
+              <strong id="overtimePay">¥0.00</strong>
+            </div>
+            <div class="detail-row total-row">
+              <span>本月应发</span>
+              <strong id="finalPay">¥9,865.38</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="rule-note" aria-labelledby="ruleHeading">
+          <div class="rule-icon" aria-hidden="true">
+            <svg class="icon"><use href="#icon-info"></use></svg>
+            <span class="export-rule-glyph">i</span>
+          </div>
+          <div>
+            <h2 id="ruleHeading">2026 年节假日计薪</h2>
+            <p id="ruleDescription">
+              法定节假日休息照常计薪；春节法定假日上班计 3 倍，其他法定假日上班计 2
+              倍。调休及非节假日上班按 1 倍日薪，普通休息日不计薪。
+            </p>
+            <a id="ruleSourceLink" href="https://www.gov.cn/" target="_blank" rel="noreferrer">
+              <span id="ruleSourceLabel">查看国务院放假安排</span>
+            </a>
+          </div>
+        </section>
+      </main>
+
+      <footer class="app-footer">
+        <span>每个阿姨的排班独立保存</span>
+        <span id="dataStatus">已保存</span>
+      </footer>
+    </div>
+
+    <div class="sheet-backdrop" id="daySheetBackdrop" hidden></div>
+    <section
+      class="bottom-sheet day-sheet"
+      id="daySheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="daySheetTitle"
+      hidden
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <div>
+          <p class="sheet-kicker" id="daySheetKicker">星期五</p>
+          <h2 id="daySheetTitle">12月4日</h2>
+        </div>
+        <button class="icon-button sheet-close" id="daySheetClose" type="button" aria-label="关闭">
+          <svg class="icon"><use href="#icon-x"></use></svg>
+        </button>
+      </div>
+
+      <div class="day-rule-card" id="dayRuleCard">
+        <div class="rule-badge" id="dayRuleBadge">普通日</div>
+        <div>
+          <strong id="dayRuleTitle">普通日期</strong>
+          <p id="dayRuleDescription">上班计 1 倍日薪</p>
+        </div>
+        <span class="multiplier" id="dayMultiplier">1×</span>
+      </div>
+
+      <div class="lock-notice" id="dayLockNotice" hidden>
+        <svg class="icon"><use href="#icon-lock"></use></svg>
+        <span>这天已保存固定，不能再修改</span>
+      </div>
+
+      <div class="day-options" role="radiogroup" aria-label="选择当天状态">
+        <button class="day-option rest-option" id="chooseRest" type="button" role="radio">
+          <span class="option-icon">
+            <svg class="icon"><use href="#icon-moon"></use></svg>
+          </span>
+          <span class="option-copy">
+            <strong>休息</strong>
+            <small id="restOptionNote">不计薪</small>
+          </span>
+          <span class="option-check">
+            <svg class="icon"><use href="#icon-check"></use></svg>
+          </span>
+        </button>
+        <button class="day-option work-option" id="chooseWork" type="button" role="radio">
+          <span class="option-icon">
+            <svg class="icon"><use href="#icon-briefcase"></use></svg>
+          </span>
+          <span class="option-copy">
+            <strong>上班</strong>
+            <small id="workOptionNote">1 倍日薪</small>
+          </span>
+          <span class="option-check">
+            <svg class="icon"><use href="#icon-check"></use></svg>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <div class="sheet-backdrop" id="workerBackdrop" hidden></div>
+    <section
+      class="bottom-sheet worker-sheet"
+      id="workerSheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="workerSheetTitle"
+      hidden
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <div>
+          <p class="sheet-kicker">多人独立记录</p>
+          <h2 id="workerSheetTitle">选择阿姨</h2>
+        </div>
+        <button class="icon-button sheet-close" id="workerClose" type="button" aria-label="关闭">
+          <svg class="icon"><use href="#icon-x"></use></svg>
+        </button>
+      </div>
+
+      <div class="worker-list" id="workerList"></div>
+      <button class="add-worker-button" id="showAddWorkerButton" type="button">
+        <svg class="icon"><use href="#icon-user-plus"></use></svg>
+        添加一位阿姨
+      </button>
+
+      <form class="add-worker-form" id="addWorkerForm" hidden>
+        <label class="field-label full-field" for="newWorkerName">
+          <span>阿姨称呼</span>
+          <span class="input-wrap">
+            <input id="newWorkerName" type="text" maxlength="20" placeholder="例如：王阿姨" />
+          </span>
+        </label>
+        <div class="settings-fields">
+          <label class="field-label" for="newWorkerSalary">
+            <span>月薪基准</span>
+            <span class="input-wrap">
+              <span>¥</span>
+              <input id="newWorkerSalary" type="number" inputmode="decimal" min="0" value="9500" />
+            </span>
+          </label>
+          <label class="field-label" for="newWorkerDays">
+            <span>基准天数</span>
+            <span class="input-wrap">
+              <input
+                id="newWorkerDays"
+                type="number"
+                inputmode="decimal"
+                min="1"
+                max="31"
+                value="26"
+              />
+              <span>天</span>
+            </span>
+          </label>
+        </div>
+        <div class="form-actions">
+          <button class="secondary-button" id="cancelAddWorker" type="button">取消</button>
+          <button class="primary-button compact" type="submit">添加工人</button>
+        </div>
+      </form>
+    </section>
+
+    <div class="sheet-backdrop" id="monthBackdrop" hidden></div>
+    <section
+      class="bottom-sheet month-sheet"
+      id="monthSheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="monthSheetTitle"
+      hidden
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <div>
+          <p class="sheet-kicker">长期记录</p>
+          <h2 id="monthSheetTitle">选择月份</h2>
+        </div>
+        <button class="icon-button sheet-close" id="monthClose" type="button" aria-label="关闭">
+          <svg class="icon"><use href="#icon-x"></use></svg>
+        </button>
+      </div>
+
+      <div class="year-selector">
+        <button class="icon-button" id="previousPickerYear" type="button" aria-label="上一年">
+          <svg class="icon"><use href="#icon-chevron-left"></use></svg>
+        </button>
+        <strong id="pickerYearLabel">2026</strong>
+        <button class="icon-button" id="nextPickerYear" type="button" aria-label="下一年">
+          <svg class="icon"><use href="#icon-chevron-right"></use></svg>
+        </button>
+      </div>
+      <div class="month-grid" id="monthGrid"></div>
+      <button class="primary-button" id="pickerTodayButton" type="button">回到本月</button>
+    </section>
+
+    <div class="sheet-backdrop" id="settingsBackdrop" hidden></div>
+    <section
+      class="bottom-sheet settings-sheet"
+      id="settingsSheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="settingsTitle"
+      hidden
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <div>
+          <p class="sheet-kicker">当前阿姨</p>
+          <h2 id="settingsTitle">工资设置</h2>
+        </div>
+        <button
+          class="icon-button sheet-close"
+          id="settingsClose"
+          type="button"
+          aria-label="关闭"
+        >
+          <svg class="icon"><use href="#icon-x"></use></svg>
+        </button>
+      </div>
+
+      <label class="field-label full-field" for="workerNameInput">
+        <span>阿姨称呼</span>
+        <span class="input-wrap">
+          <input id="workerNameInput" type="text" maxlength="20" placeholder="阿姨称呼" />
+        </span>
+      </label>
+
+      <div class="settings-fields">
+        <label class="field-label" for="baseSalaryInput">
+          <span>月薪基准</span>
+          <span class="input-wrap">
+            <span>¥</span>
+            <input
+              id="baseSalaryInput"
+              type="number"
+              inputmode="decimal"
+              min="0"
+              step="100"
+              value="9500"
+            />
+          </span>
+        </label>
+        <label class="field-label" for="contractDaysInput">
+          <span>基准天数</span>
+          <span class="input-wrap">
+            <input
+              id="contractDaysInput"
+              type="number"
+              inputmode="decimal"
+              min="1"
+              max="31"
+              step="1"
+              value="26"
+            />
+            <span>天</span>
+          </span>
+        </label>
+      </div>
+
+      <div class="template-section">
+        <div class="template-heading">
+          <span>排班模板</span>
+          <small>仅应用未锁定日期</small>
+        </div>
+        <div class="segmented-control" id="templateControl">
+          <button type="button" data-template="single" class="is-active">单休</button>
+          <button type="button" data-template="double">双休</button>
+          <button type="button" data-template="everyday">每天上班</button>
+        </div>
+      </div>
+
+      <div class="holiday-data-card">
+        <div class="holiday-data-copy">
+          <span class="holiday-data-label">节假日数据</span>
+          <strong id="holidayDataYear">2026 年</strong>
+          <small id="holidayDataStatus">国务院通知 · 已内置</small>
+        </div>
+        <button class="sync-button" id="syncHolidayButton" type="button">
+          <svg class="icon"><use href="#icon-refresh"></use></svg>
+          同步
+        </button>
+      </div>
+
+      <button class="reset-button" id="resetMonthButton" type="button">
+        <svg class="icon"><use href="#icon-rotate-ccw"></use></svg>
+        恢复本月未锁定排班
+      </button>
+
+      <button class="danger-button" id="deleteWorkerButton" type="button">
+        <svg class="icon"><use href="#icon-trash"></use></svg>
+        删除当前阿姨
+      </button>
+
+      <button class="primary-button" id="saveSettingsButton" type="button">
+        保存设置
+      </button>
+    </section>
+
+    <div class="sheet-backdrop" id="exportBackdrop" hidden></div>
+    <section
+      class="bottom-sheet export-sheet"
+      id="exportSheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="exportSheetTitle"
+      hidden
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <div>
+          <p class="sheet-kicker">方便发给阿姨确认</p>
+          <h2 id="exportSheetTitle">本月工资长图</h2>
+        </div>
+        <button class="icon-button sheet-close" id="exportClose" type="button" aria-label="关闭">
+          <svg class="icon"><use href="#icon-x"></use></svg>
+        </button>
+      </div>
+      <div class="export-preview-wrap">
+        <img id="exportPreviewImage" alt="本月工资记录长图" />
+      </div>
+      <div class="export-actions">
+        <a class="secondary-button download-link" id="downloadImageLink" download>
+          <svg class="icon"><use href="#icon-download"></use></svg>
+          下载原图
+        </a>
+        <button class="primary-button compact" id="shareImageButton" type="button">
+          <svg class="icon"><use href="#icon-share"></use></svg>
+          保存到相册
+        </button>
+      </div>
+    </section>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <svg class="icon"><use href="#icon-check"></use></svg>
+      <span id="toastText">已保存</span>
+    </div>
+
+    <script src="./vendor/html2canvas.min.js"></script>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
