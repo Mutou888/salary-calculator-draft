@@ -3,7 +3,7 @@ import {
   HOLIDAYS_2026,
   TEMPLATE_LABELS,
   buildDefaultMonth,
-  calculateMonth,
+  calculateDateRange,
   formatISODate,
   getDayPayMultiplier,
   getDaysInMonth,
@@ -27,6 +27,7 @@ const moneyFormatter = new Intl.NumberFormat("zh-CN", {
 const elements = {
   salaryAmount: document.querySelector("#salaryAmount"),
   salaryPeriod: document.querySelector("#salaryPeriod"),
+  salaryPeriodLabel: document.querySelector("#salaryPeriodLabel"),
   settlementBadge: document.querySelector("#settlementBadge"),
   dailyRate: document.querySelector("#dailyRate"),
   workDayCount: document.querySelector("#workDayCount"),
@@ -55,6 +56,20 @@ const elements = {
   workerAvatar: document.querySelector("#workerAvatar"),
   workerName: document.querySelector("#workerName"),
   workerPay: document.querySelector("#workerPay"),
+  onboardingScreen: document.querySelector("#onboardingScreen"),
+  appShell: document.querySelector("#appShell"),
+  firstWorkerForm: document.querySelector("#firstWorkerForm"),
+  firstWorkerName: document.querySelector("#firstWorkerName"),
+  firstWorkerSalary: document.querySelector("#firstWorkerSalary"),
+  firstWorkerDays: document.querySelector("#firstWorkerDays"),
+  periodButton: document.querySelector("#periodButton"),
+  periodSheet: document.querySelector("#periodSheet"),
+  periodBackdrop: document.querySelector("#periodBackdrop"),
+  periodClose: document.querySelector("#periodClose"),
+  periodStartInput: document.querySelector("#periodStartInput"),
+  periodEndInput: document.querySelector("#periodEndInput"),
+  applyPeriodButton: document.querySelector("#applyPeriodButton"),
+  naturalMonthButton: document.querySelector("#naturalMonthButton"),
   settingsButton: document.querySelector("#settingsButton"),
   saveRecordButton: document.querySelector("#saveRecordButton"),
   saveRecordLabel: document.querySelector("#saveRecordLabel"),
@@ -78,8 +93,10 @@ const elements = {
   dayMultiplier: document.querySelector("#dayMultiplier"),
   dayLockNotice: document.querySelector("#dayLockNotice"),
   chooseRest: document.querySelector("#chooseRest"),
+  chooseHalf: document.querySelector("#chooseHalf"),
   chooseWork: document.querySelector("#chooseWork"),
   restOptionNote: document.querySelector("#restOptionNote"),
+  halfOptionNote: document.querySelector("#halfOptionNote"),
   workOptionNote: document.querySelector("#workOptionNote"),
   workerSheet: document.querySelector("#workerSheet"),
   workerBackdrop: document.querySelector("#workerBackdrop"),
@@ -139,10 +156,14 @@ let saveStatusTimer = null;
 let exportData = null;
 let exportBusy = false;
 
-ensureMonth(viewYear, viewMonth, getActiveWorker());
-render();
-if (!localStorage.getItem(STORAGE_KEY)) saveState();
-ensureHolidayData(viewYear);
+if (state.workers.length > 0) {
+  ensureMonth(viewYear, viewMonth, getActiveWorker());
+  render();
+  saveState();
+  ensureHolidayData(viewYear);
+} else {
+  showOnboarding();
+}
 registerServiceWorker();
 
 function loadState() {
@@ -164,22 +185,20 @@ function loadState() {
     // Fall through to a clean local profile.
   }
 
-  const worker = createWorker("阿姨");
   return {
     version: 3,
-    activeWorkerId: worker.id,
-    workers: [worker],
+    activeWorkerId: null,
+    workers: [],
     holidayYears: {},
   };
 }
 
 function normalizeState(rawState) {
   if (!Array.isArray(rawState.workers) || rawState.workers.length === 0) {
-    const worker = createWorker("阿姨", rawState.settings, rawState.months);
     return {
       version: 3,
-      activeWorkerId: worker.id,
-      workers: [worker],
+      activeWorkerId: null,
+      workers: [],
       holidayYears: {},
     };
   }
@@ -206,11 +225,18 @@ function normalizeWorker(rawWorker) {
     rawWorker?.settings || {},
     rawWorker?.months || {},
     rawWorker?.id,
+    rawWorker?.payPeriod,
   );
   return worker;
 }
 
-function createWorker(name, settings = {}, months = {}, existingId = null) {
+function createWorker(
+  name,
+  settings = {},
+  months = {},
+  existingId = null,
+  payPeriod = null,
+) {
   const normalizedMonths = {};
   for (const [key, record] of Object.entries(months || {})) {
     normalizedMonths[key] = normalizeMonthRecord(record);
@@ -227,6 +253,7 @@ function createWorker(name, settings = {}, months = {}, existingId = null) {
         : DEFAULT_SETTINGS.defaultTemplate,
     },
     months: normalizedMonths,
+    payPeriod: normalizePayPeriod(payPeriod),
     createdAt: new Date().toISOString(),
   };
 }
@@ -264,10 +291,68 @@ function saveState() {
 }
 
 function getActiveWorker() {
-  return state.workers.find((worker) => worker.id === state.activeWorkerId) || state.workers[0];
+  return (
+    state.workers.find((worker) => worker.id === state.activeWorkerId) ||
+    state.workers[0] ||
+    null
+  );
+}
+
+function showOnboarding() {
+  elements.appShell.hidden = true;
+  elements.onboardingScreen.hidden = false;
+  window.requestAnimationFrame(() => elements.firstWorkerName.focus({ preventScroll: true }));
+}
+
+function hideOnboarding() {
+  elements.onboardingScreen.hidden = true;
+  elements.appShell.hidden = false;
+}
+
+function normalizePayPeriod(payPeriod) {
+  if (!payPeriod || !isISODate(payPeriod.start) || !isISODate(payPeriod.end)) {
+    return null;
+  }
+  return {
+    mode: payPeriod.mode === "custom" ? "custom" : "month",
+    start: payPeriod.start,
+    end: payPeriod.end,
+  };
+}
+
+function ensureWorkerPayPeriod(worker, syncNaturalMonth = false) {
+  if (!worker.payPeriod || worker.payPeriod.mode === "month") {
+    if (!worker.payPeriod || syncNaturalMonth) {
+      worker.payPeriod = {
+        mode: "month",
+        start: monthStartISOFor(viewYear, viewMonth),
+        end: monthEndISO(viewYear, viewMonth),
+      };
+    }
+  }
+  return worker.payPeriod;
+}
+
+function calculatePeriodSummary(worker) {
+  const period = ensureWorkerPayPeriod(worker);
+  return calculateDateRange(
+    period.start,
+    period.end,
+    (dateISO) => {
+      const [year, month] = dateISO.split("-").map(Number);
+      const record = ensureMonth(year, month - 1, worker);
+      return record.statuses[dateISO];
+    },
+    worker.settings,
+    (dateISO) => {
+      const year = Number(dateISO.slice(0, 4));
+      return getHoliday(dateISO, getHolidayMap(year));
+    },
+  );
 }
 
 function ensureMonth(year, monthIndex, worker = getActiveWorker()) {
+  if (!worker) return null;
   const key = monthKey(year, monthIndex);
   if (!worker.months[key]) {
     worker.months[key] = {
@@ -304,18 +389,18 @@ function getCurrentRecord() {
 
 function render() {
   const worker = getActiveWorker();
+  if (!worker) {
+    showOnboarding();
+    return;
+  }
   const record = getCurrentRecord();
   const holidayMap = getHolidayMap(viewYear);
-  const summary = calculateMonth(
-    viewYear,
-    viewMonth,
-    record.statuses,
-    worker.settings,
-    holidayMap,
-  );
+  ensureWorkerPayPeriod(worker);
+  const summary = calculatePeriodSummary(worker);
 
   renderWorkerHeader(worker);
   renderMonthHeading(worker);
+  renderPeriod(worker);
   renderSummary(summary, worker);
   renderCalendar(record, holidayMap);
   renderPayDetail(summary);
@@ -336,17 +421,20 @@ function renderWorkerHeader(worker) {
 function renderMonthHeading(worker) {
   const heading = `${viewYear}年${viewMonth + 1}月`;
   elements.monthTitle.textContent = heading;
-  elements.salaryPeriod.textContent = heading;
   elements.schedulePill.textContent = `${TEMPLATE_LABELS[worker.settings.defaultTemplate]}排班`;
   document.title = `${worker.name} · ${heading} · 薪水计算器`;
+}
 
-  if (viewYear > now.getFullYear() || (viewYear === now.getFullYear() && viewMonth > now.getMonth())) {
+function renderPeriod(worker) {
+  const period = ensureWorkerPayPeriod(worker);
+  const label = formatDateRange(period.start, period.end);
+  elements.salaryPeriod.textContent = label;
+  elements.salaryPeriodLabel.textContent = label;
+
+  if (period.start > todayISO) {
     elements.settlementBadge.textContent = "预计薪资";
-  } else if (
-    viewYear < now.getFullYear() ||
-    (viewYear === now.getFullYear() && viewMonth < now.getMonth())
-  ) {
-    elements.settlementBadge.textContent = "月度结算";
+  } else if (period.end < todayISO) {
+    elements.settlementBadge.textContent = "周期结算";
   } else {
     elements.settlementBadge.textContent = "实时结算";
   }
@@ -355,8 +443,8 @@ function renderMonthHeading(worker) {
 function renderSummary(summary, worker) {
   elements.salaryAmount.textContent = moneyFormatter.format(summary.totalPay);
   elements.dailyRate.textContent = `¥${moneyFormatter.format(summary.dailyRate)}`;
-  elements.workDayCount.textContent = String(summary.workDays);
-  elements.restDayCount.textContent = String(summary.restDays);
+  elements.workDayCount.textContent = formatDayCount(summary.workDays);
+  elements.restDayCount.textContent = formatDayCount(summary.restDays);
   elements.holidayDayCount.textContent = String(summary.statutoryDays);
   elements.paidDayCount.textContent = summary.paidDays.toFixed(2);
 
@@ -389,11 +477,15 @@ function renderCalendar(record, holidayMap) {
 
   for (let day = 1; day <= totalDays; day += 1) {
     const dateISO = formatISODate(viewYear, viewMonth, day);
-    const status = record.statuses[dateISO] === "rest" ? "rest" : "work";
+    const storedStatus = record.statuses[dateISO];
+    const status =
+      storedStatus === "rest" || storedStatus === "half" ? storedStatus : "work";
     const holiday = getHoliday(dateISO, holidayMap);
     const locked = isDateLocked(record, dateISO);
     const button = document.createElement("button");
-    const classes = ["day-cell", status === "work" ? "is-work" : "is-rest"];
+    const statusClass =
+      status === "work" ? "is-work" : status === "half" ? "is-half" : "is-rest";
+    const classes = ["day-cell", statusClass];
 
     if (holiday) classes.push(`is-${holiday.kind === "makeup" ? "makeup" : holiday.kind}`);
     if (dateISO === todayISO) classes.push("is-today");
@@ -410,7 +502,8 @@ function renderCalendar(record, holidayMap) {
 
     const dayState = document.createElement("span");
     dayState.className = "day-state";
-    dayState.textContent = status === "work" ? "上班" : "休息";
+    dayState.textContent =
+      status === "work" ? "上班" : status === "half" ? "半天" : "休息";
 
     button.append(dayNumber, dayState);
 
@@ -441,10 +534,10 @@ function renderPayDetail(summary) {
   const dailyRate = summary.dailyRate;
   elements.detailTotal.textContent = `¥${moneyFormatter.format(summary.totalPay)}`;
   elements.attendanceFormula.textContent =
-    `${summary.workDays} 天 × ¥${moneyFormatter.format(dailyRate)}`;
+    `${formatDayCount(summary.workDays)} 天 × ¥${moneyFormatter.format(dailyRate)}`;
   elements.attendancePay.textContent = `¥${moneyFormatter.format(summary.attendanceBase)}`;
   elements.holidayRestFormula.textContent =
-    `${summary.paidHolidayDays} 天 × ¥${moneyFormatter.format(dailyRate)}`;
+    `${formatDayCount(summary.paidHolidayDays)} 天 × ¥${moneyFormatter.format(dailyRate)}`;
   elements.holidayRestPay.textContent = `¥${moneyFormatter.format(summary.holidayRestPay)}`;
   elements.overtimeFormula.textContent = `${formatNumber(summary.overtimeUnits)} 个加班倍数`;
   elements.overtimePay.textContent = `¥${moneyFormatter.format(summary.overtimePremium)}`;
@@ -485,7 +578,8 @@ function getDayAriaLabel(dateISO, status, holiday, locked) {
   const [, month, day] = dateISO.split("-").map(Number);
   const holidayText = holiday ? `，${holiday.name}` : "";
   const lockText = locked ? "，已锁定" : "";
-  return `${month}月${day}日，${status === "work" ? "上班" : "休息"}${holidayText}${lockText}`;
+  const statusText = status === "work" ? "上班" : status === "half" ? "半天" : "休息";
+  return `${month}月${day}日，${statusText}${holidayText}${lockText}`;
 }
 
 function getHolidayMap(year) {
@@ -607,6 +701,7 @@ function openDaySheet(dateISO) {
   updateDaySelection(status, holiday);
   elements.dayLockNotice.hidden = !locked;
   elements.chooseRest.disabled = locked;
+  elements.chooseHalf.disabled = locked;
   elements.chooseWork.disabled = locked;
   openSheet(elements.daySheet, elements.daySheetBackdrop);
 }
@@ -615,7 +710,12 @@ function renderDayRule(dateISO, status, holiday) {
   const multiplier = getDayPayMultiplier(dateISO, status, getHolidayMap(viewYear));
   let badge = "普通日";
   let title = "普通日期";
-  let description = status === "work" ? "上班计 1 倍日薪" : "休息不计薪";
+  let description =
+    status === "work"
+      ? "上班计 1 倍日薪"
+      : status === "half"
+        ? "半天按 0.5 倍日薪"
+        : "休息不计薪";
 
   elements.dayRuleCard.className = "day-rule-card";
 
@@ -625,19 +725,29 @@ function renderDayRule(dateISO, status, holiday) {
     description =
       status === "work"
         ? `法定节假日上班，计 ${holiday.workMultiplier} 倍日薪`
-        : "法定节假日休息，照常计 1 倍日薪";
+        : status === "half"
+          ? `法定节假日半天，计 ${multiplier} 倍日薪`
+          : "法定节假日休息，照常计 1 倍日薪";
     elements.dayRuleCard.classList.add("is-statutory");
   } else if (holiday?.kind === "holidayRest") {
     badge = "假期";
     title = holiday.name;
     description =
-      status === "work" ? "节假日调休上班，计 1 倍日薪" : "节假日调休休息，不计薪";
+      status === "work"
+        ? "节假日调休上班，计 1 倍日薪"
+        : status === "half"
+          ? "节假日调休半天，计 0.5 倍日薪"
+          : "节假日调休休息，不计薪";
     elements.dayRuleCard.classList.add("is-holiday-rest");
   } else if (holiday?.kind === "makeup") {
     badge = "补班";
     title = holiday.name;
     description =
-      status === "work" ? "调休补班，计 1 倍日薪" : "调休补班休息，不计薪";
+      status === "work"
+        ? "调休补班，计 1 倍日薪"
+        : status === "half"
+          ? "调休补班半天，计 0.5 倍日薪"
+          : "调休补班休息，不计薪";
     elements.dayRuleCard.classList.add("is-makeup");
   }
 
@@ -649,9 +759,17 @@ function renderDayRule(dateISO, status, holiday) {
 
 function updateDaySelection(status, holiday) {
   const isRest = status === "rest";
+  const isHalf = status === "half";
   elements.chooseRest.setAttribute("aria-checked", String(isRest));
-  elements.chooseWork.setAttribute("aria-checked", String(!isRest));
+  elements.chooseHalf.setAttribute("aria-checked", String(isHalf));
+  elements.chooseWork.setAttribute("aria-checked", String(!isRest && !isHalf));
   elements.restOptionNote.textContent = holiday?.kind === "statutory" ? "照常计薪" : "不计薪";
+  const halfMultiplier = getDayPayMultiplier(
+    activeDateISO,
+    "half",
+    getHolidayMap(viewYear),
+  );
+  elements.halfOptionNote.textContent = `${formatDayCount(halfMultiplier)} 倍日薪`;
   elements.workOptionNote.textContent =
     holiday?.kind === "statutory" ? `${holiday.workMultiplier} 倍日薪` : "1 倍日薪";
 }
@@ -669,7 +787,9 @@ function chooseDayStatus(status) {
   saveState();
   closeDaySheet();
   render();
-  showToast(status === "work" ? "已记为上班" : "已记为休息");
+  showToast(
+    status === "work" ? "已记为上班" : status === "half" ? "已记为半天" : "已记为休息",
+  );
   navigator.vibrate?.(8);
 }
 
@@ -753,6 +873,7 @@ function renderWorkerList() {
 function selectWorker(workerId) {
   if (!state.workers.some((worker) => worker.id === workerId)) return;
   state.activeWorkerId = workerId;
+  ensureWorkerPayPeriod(getActiveWorker(), true);
   ensureMonth(viewYear, viewMonth);
   saveState();
   closeWorkerSheet();
@@ -786,6 +907,10 @@ function addWorker(event) {
     baseSalary: salary,
     contractDays: days,
     defaultTemplate: "single",
+  }, {}, null, {
+    mode: "month",
+    start: monthStartISOFor(viewYear, viewMonth),
+    end: monthEndISO(viewYear, viewMonth),
   });
   state.workers.push(worker);
   state.activeWorkerId = worker.id;
@@ -797,6 +922,116 @@ function addWorker(event) {
   closeWorkerSheet();
   render();
   showToast(`已添加 ${worker.name}`);
+}
+
+function createFirstWorker(event) {
+  event.preventDefault();
+  const name = elements.firstWorkerName.value.trim();
+  const salary = Number(elements.firstWorkerSalary.value);
+  const days = Number(elements.firstWorkerDays.value);
+
+  if (!name) {
+    showToast("请填写阿姨称呼");
+    elements.firstWorkerName.focus();
+    return;
+  }
+  if (!Number.isFinite(salary) || salary < 0) {
+    showToast("请输入有效的月薪");
+    elements.firstWorkerSalary.focus();
+    return;
+  }
+  if (!Number.isFinite(days) || days <= 0 || days > 31) {
+    showToast("基准天数应为 1 至 31 天");
+    elements.firstWorkerDays.focus();
+    return;
+  }
+
+  const worker = createWorker(name, {
+    baseSalary: salary,
+    contractDays: days,
+    defaultTemplate: "single",
+  }, {}, null, {
+    mode: "month",
+    start: monthStartISOFor(viewYear, viewMonth),
+    end: monthEndISO(viewYear, viewMonth),
+  });
+  state.workers = [worker];
+  state.activeWorkerId = worker.id;
+  ensureMonth(viewYear, viewMonth, worker);
+  saveState();
+  hideOnboarding();
+  render();
+  ensureHolidayData(viewYear);
+  showToast("私人账本已创建");
+}
+
+function openPeriodSheet() {
+  const worker = getActiveWorker();
+  if (!worker) return;
+  const period = ensureWorkerPayPeriod(worker);
+  elements.periodStartInput.value = period.start;
+  elements.periodEndInput.value = period.end;
+  openSheet(elements.periodSheet, elements.periodBackdrop);
+}
+
+function applyCustomPeriod() {
+  const worker = getActiveWorker();
+  if (!worker) return;
+  const start = elements.periodStartInput.value;
+  const end = elements.periodEndInput.value;
+
+  if (!isISODate(start) || !isISODate(end)) {
+    showToast("请选择完整的起止日期");
+    return;
+  }
+  if (Number(start.slice(0, 4)) < MIN_YEAR || Number(end.slice(0, 4)) > MAX_YEAR) {
+    showToast("结算日期需在 2000 至 2100 年之间");
+    return;
+  }
+  if (end < start) {
+    showToast("结束日期不能早于开始日期");
+    elements.periodEndInput.focus();
+    return;
+  }
+
+  worker.payPeriod = { mode: "custom", start, end };
+  ensurePeriodMonths(worker, start, end);
+  saveState();
+  closePeriodSheet();
+  render();
+  ensureHolidayData(Number(start.slice(0, 4)));
+  ensureHolidayData(Number(end.slice(0, 4)));
+  showToast("结算周期已更新");
+}
+
+function useNaturalMonth() {
+  const worker = getActiveWorker();
+  if (!worker) return;
+  worker.payPeriod = {
+    mode: "month",
+    start: monthStartISOFor(viewYear, viewMonth),
+    end: monthEndISO(viewYear, viewMonth),
+  };
+  saveState();
+  closePeriodSheet();
+  render();
+  showToast("已恢复当前自然月");
+}
+
+function ensurePeriodMonths(worker, start, end) {
+  const [startYear, startMonth] = start.split("-").map(Number);
+  const [endYear, endMonth] = end.split("-").map(Number);
+  let year = startYear;
+  let month = startMonth - 1;
+
+  while (year < endYear || (year === endYear && month <= endMonth - 1)) {
+    ensureMonth(year, month, worker);
+    month += 1;
+    if (month > 11) {
+      month = 0;
+      year += 1;
+    }
+  }
 }
 
 function openSettings() {
@@ -946,7 +1181,12 @@ function selectMonth(monthIndex) {
 function setView(year, monthIndex) {
   viewYear = clampYear(year);
   viewMonth = Math.max(0, Math.min(11, monthIndex));
+  const worker = getActiveWorker();
+  if (worker?.payPeriod?.mode !== "custom") {
+    ensureWorkerPayPeriod(worker, true);
+  }
   ensureMonth(viewYear, viewMonth);
+  saveState();
   render();
   ensureHolidayData(viewYear);
 }
@@ -1035,7 +1275,7 @@ async function saveImageToAlbum() {
   const file = new File([exportData.blob], exportData.filename, { type: "image/png" });
   if (navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: "本月工资记录" });
+      await navigator.share({ files: [file], title: "本期工资记录" });
       showToast("长图已生成");
       return;
     } catch (error) {
@@ -1075,6 +1315,7 @@ function closeSheet(sheet, backdrop) {
 function closeAllSheets(restoreFocus = true) {
   for (const [sheet, backdrop] of [
     [elements.daySheet, elements.daySheetBackdrop],
+    [elements.periodSheet, elements.periodBackdrop],
     [elements.workerSheet, elements.workerBackdrop],
     [elements.monthSheet, elements.monthBackdrop],
     [elements.settingsSheet, elements.settingsBackdrop],
@@ -1098,6 +1339,10 @@ function closeWorkerSheet() {
 
 function closeMonthPicker() {
   closeSheet(elements.monthSheet, elements.monthBackdrop);
+}
+
+function closePeriodSheet() {
+  closeSheet(elements.periodSheet, elements.periodBackdrop);
 }
 
 function closeSettings() {
@@ -1159,8 +1404,35 @@ function formatMonthDay(dateISO) {
   return `${month}月${day}日`;
 }
 
+function formatDateRange(startISO, endISO) {
+  const [startYear, startMonth, startDay] = startISO.split("-").map(Number);
+  const [endYear, endMonth, endDay] = endISO.split("-").map(Number);
+
+  if (startYear === endYear && startMonth === endMonth) {
+    return `${startMonth}月${startDay}日 - ${endMonth}月${endDay}日`;
+  }
+  if (startYear === endYear) {
+    return `${startMonth}月${startDay}日 - ${endMonth}月${endDay}日`;
+  }
+  return (
+    `${startYear}年${startMonth}月${startDay}日 - ` +
+    `${endYear}年${endMonth}月${endDay}日`
+  );
+}
+
+function formatDayCount(value) {
+  return Number(value).toLocaleString("zh-CN", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 1,
+  });
+}
+
 function monthStartISO() {
-  return formatISODate(viewYear, viewMonth, 1);
+  return monthStartISOFor(viewYear, viewMonth);
+}
+
+function monthStartISOFor(year, monthIndex) {
+  return formatISODate(year, monthIndex, 1);
 }
 
 function monthEndISO(year, monthIndex) {
@@ -1197,9 +1469,17 @@ elements.todayButton.addEventListener("click", goToToday);
 elements.daySheetClose.addEventListener("click", closeDaySheet);
 elements.daySheetBackdrop.addEventListener("click", closeDaySheet);
 elements.chooseRest.addEventListener("click", () => chooseDayStatus("rest"));
+elements.chooseHalf.addEventListener("click", () => chooseDayStatus("half"));
 elements.chooseWork.addEventListener("click", () => chooseDayStatus("work"));
 elements.saveRecordButton.addEventListener("click", saveCurrentMonth);
 elements.exportButton.addEventListener("click", generateLongImage);
+elements.firstWorkerForm.addEventListener("submit", createFirstWorker);
+
+elements.periodButton.addEventListener("click", openPeriodSheet);
+elements.periodClose.addEventListener("click", closePeriodSheet);
+elements.periodBackdrop.addEventListener("click", closePeriodSheet);
+elements.applyPeriodButton.addEventListener("click", applyCustomPeriod);
+elements.naturalMonthButton.addEventListener("click", useNaturalMonth);
 
 elements.workerSwitcher.addEventListener("click", openWorkerSheet);
 elements.workerClose.addEventListener("click", closeWorkerSheet);

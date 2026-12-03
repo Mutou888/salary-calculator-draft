@@ -62,6 +62,11 @@
       <symbol id="icon-moon" viewBox="0 0 24 24">
         <path d="M20.985 12.486a8.5 8.5 0 1 1-9.47-9.47 7 7 0 0 0 9.47 9.47Z"></path>
       </symbol>
+      <symbol id="icon-circle-half" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10"></circle>
+        <path d="M12 2v20"></path>
+        <path d="M12 2a10 10 0 0 1 0 20Z" fill="currentColor" stroke="none"></path>
+      </symbol>
       <symbol id="icon-briefcase" viewBox="0 0 24 24">
         <path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
         <rect width="20" height="14" x="2" y="6" rx="2"></rect>
@@ -149,7 +154,71 @@
       </symbol>
     </svg>
 
-    <div class="app-shell">
+    <section class="onboarding-screen" id="onboardingScreen" hidden>
+      <div class="onboarding-card">
+        <div class="onboarding-mark" aria-hidden="true">
+          <svg class="icon"><use href="#icon-calculator"></use></svg>
+          <span>薪</span>
+        </div>
+        <p class="onboarding-kicker">只属于你的私人账本</p>
+        <h1>先添加自己的阿姨</h1>
+        <p class="onboarding-copy">
+          每位用户的数据独立保存在当前浏览器，不会看到其他人的阿姨和排班。
+        </p>
+        <form id="firstWorkerForm" class="onboarding-form">
+          <label class="field-label" for="firstWorkerName">
+            <span>阿姨称呼</span>
+            <span class="input-wrap">
+              <input
+                id="firstWorkerName"
+                type="text"
+                maxlength="20"
+                placeholder="例如：王阿姨"
+                required
+              />
+            </span>
+          </label>
+          <div class="settings-fields">
+            <label class="field-label" for="firstWorkerSalary">
+              <span>月薪基准</span>
+              <span class="input-wrap">
+                <span>¥</span>
+                <input
+                  id="firstWorkerSalary"
+                  type="number"
+                  inputmode="decimal"
+                  min="0"
+                  value="9500"
+                  required
+                />
+              </span>
+            </label>
+            <label class="field-label" for="firstWorkerDays">
+              <span>基准天数</span>
+              <span class="input-wrap">
+                <input
+                  id="firstWorkerDays"
+                  type="number"
+                  inputmode="decimal"
+                  min="1"
+                  max="31"
+                  value="26"
+                  required
+                />
+                <span>天</span>
+              </span>
+            </label>
+          </div>
+          <button class="primary-button" type="submit">创建我的账本</button>
+        </form>
+        <p class="privacy-note">
+          <svg class="icon"><use href="#icon-lock"></use></svg>
+          数据仅保存在此设备，不同手机之间互不相通
+        </p>
+      </div>
+    </section>
+
+    <div class="app-shell" id="appShell">
       <header class="topbar">
         <div class="brand">
           <div class="brand-mark" aria-hidden="true">
@@ -184,15 +253,26 @@
           <span class="worker-avatar" id="workerAvatar">阿</span>
           <span class="worker-copy">
             <small>当前阿姨</small>
-            <strong id="workerName">阿姨</strong>
+            <strong id="workerName">尚未添加</strong>
           </span>
           <span class="worker-pay" id="workerPay">¥9,500 / 26 天</span>
           <svg class="icon worker-chevron"><use href="#icon-chevron-down"></use></svg>
         </button>
 
+        <button class="period-switcher interactive-only" id="periodButton" type="button">
+          <span class="period-icon">
+            <svg class="icon"><use href="#icon-calendar"></use></svg>
+          </span>
+          <span class="period-copy">
+            <small>结算周期</small>
+            <strong id="salaryPeriodLabel">尚未设置</strong>
+          </span>
+          <svg class="icon period-chevron"><use href="#icon-chevron-right"></use></svg>
+        </button>
+
         <section class="salary-overview" aria-labelledby="salaryHeading">
           <div class="overview-topline">
-            <h2 id="salaryHeading">本月应发</h2>
+            <h2 id="salaryHeading">本期应发</h2>
             <span class="settlement-badge" id="settlementBadge">实时结算</span>
           </div>
 
@@ -207,7 +287,7 @@
             <span>日薪 <strong id="dailyRate">¥365.38</strong></span>
           </div>
 
-          <div class="stat-row" aria-label="本月统计">
+          <div class="stat-row" aria-label="本期统计">
             <div class="stat-item">
               <span class="stat-number" id="workDayCount">27</span>
               <span class="stat-label">上班天数</span>
@@ -306,7 +386,7 @@
         <section class="pay-detail" aria-labelledby="payDetailHeading">
           <div class="section-heading">
             <div>
-              <p class="section-kicker">本月构成</p>
+              <p class="section-kicker">本期构成</p>
               <h2 id="payDetailHeading">工资明细</h2>
             </div>
             <div class="detail-total" id="detailTotal">¥9,865.38</div>
@@ -335,7 +415,7 @@
               <strong id="overtimePay">¥0.00</strong>
             </div>
             <div class="detail-row total-row">
-              <span>本月应发</span>
+              <span>本期应发</span>
               <strong id="finalPay">¥9,865.38</strong>
             </div>
           </div>
@@ -360,7 +440,7 @@
       </main>
 
       <footer class="app-footer">
-        <span>每个阿姨的排班独立保存</span>
+        <span>所有数据仅保存在当前设备</span>
         <span id="dataStatus">已保存</span>
       </footer>
     </div>
@@ -412,6 +492,18 @@
             <svg class="icon"><use href="#icon-check"></use></svg>
           </span>
         </button>
+        <button class="day-option half-option" id="chooseHalf" type="button" role="radio">
+          <span class="option-icon">
+            <svg class="icon"><use href="#icon-circle-half"></use></svg>
+          </span>
+          <span class="option-copy">
+            <strong>半天</strong>
+            <small id="halfOptionNote">0.5 倍日薪</small>
+          </span>
+          <span class="option-check">
+            <svg class="icon"><use href="#icon-check"></use></svg>
+          </span>
+        </button>
         <button class="day-option work-option" id="chooseWork" type="button" role="radio">
           <span class="option-icon">
             <svg class="icon"><use href="#icon-briefcase"></use></svg>
@@ -425,6 +517,48 @@
           </span>
         </button>
       </div>
+    </section>
+
+    <div class="sheet-backdrop" id="periodBackdrop" hidden></div>
+    <section
+      class="bottom-sheet period-sheet"
+      id="periodSheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="periodSheetTitle"
+      hidden
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <div>
+          <p class="sheet-kicker">按实际开薪日计算</p>
+          <h2 id="periodSheetTitle">设置结算周期</h2>
+        </div>
+        <button class="icon-button sheet-close" id="periodClose" type="button" aria-label="关闭">
+          <svg class="icon"><use href="#icon-x"></use></svg>
+        </button>
+      </div>
+
+      <div class="period-date-fields">
+        <label class="field-label" for="periodStartInput">
+          <span>开始日期</span>
+          <span class="input-wrap">
+            <input id="periodStartInput" type="date" min="2000-01-01" max="2100-12-31" />
+          </span>
+        </label>
+        <label class="field-label" for="periodEndInput">
+          <span>结束日期</span>
+          <span class="input-wrap">
+            <input id="periodEndInput" type="date" min="2000-01-01" max="2100-12-31" />
+          </span>
+        </label>
+      </div>
+      <p class="period-help">可以跨月，工资会汇总这段日期内的所有上班、半天和休息记录。</p>
+      <button class="primary-button" id="applyPeriodButton" type="button">按这个周期计算</button>
+      <button class="reset-button" id="naturalMonthButton" type="button">
+        <svg class="icon"><use href="#icon-calendar"></use></svg>
+        恢复为当前自然月
+      </button>
     </section>
 
     <div class="sheet-backdrop" id="workerBackdrop" hidden></div>
@@ -639,14 +773,14 @@
       <div class="sheet-header">
         <div>
           <p class="sheet-kicker">方便发给阿姨确认</p>
-          <h2 id="exportSheetTitle">本月工资长图</h2>
+          <h2 id="exportSheetTitle">本期工资长图</h2>
         </div>
         <button class="icon-button sheet-close" id="exportClose" type="button" aria-label="关闭">
           <svg class="icon"><use href="#icon-x"></use></svg>
         </button>
       </div>
       <div class="export-preview-wrap">
-        <img id="exportPreviewImage" alt="本月工资记录长图" />
+        <img id="exportPreviewImage" alt="本期工资记录长图" />
       </div>
       <div class="export-actions">
         <a class="secondary-button download-link" id="downloadImageLink" download>

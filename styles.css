@@ -101,6 +101,88 @@ a {
     calc(24px + var(--safe-bottom));
 }
 
+.onboarding-screen {
+  display: grid;
+  width: min(100%, 480px);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(26px + env(safe-area-inset-top, 0px)) 18px
+    calc(26px + var(--safe-bottom));
+  place-items: center;
+}
+
+.onboarding-card {
+  width: 100%;
+  padding: 25px 21px 20px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.onboarding-mark {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 18px;
+  place-items: center;
+  border-radius: 17px;
+  color: #fff;
+  background: var(--rose);
+  box-shadow: 0 10px 24px rgba(140, 99, 105, 0.2);
+}
+
+.onboarding-mark .icon {
+  width: 27px;
+  height: 27px;
+}
+
+.onboarding-mark span {
+  display: none;
+}
+
+.onboarding-kicker {
+  margin: 0 0 6px;
+  color: var(--rose-deep);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.onboarding-card h1 {
+  margin: 0;
+  font-size: 27px;
+  letter-spacing: -0.035em;
+}
+
+.onboarding-copy {
+  margin: 9px 0 20px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.75;
+}
+
+.onboarding-form {
+  display: grid;
+  gap: 13px;
+}
+
+.privacy-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 17px 0 0;
+  color: var(--ink-faint);
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.privacy-note .icon {
+  width: 13px;
+  height: 13px;
+  color: var(--sage-deep);
+}
+
 .topbar {
   display: flex;
   align-items: center;
@@ -282,6 +364,58 @@ main {
   color: var(--ink-faint);
 }
 
+.period-switcher {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 11px;
+  border: 1px solid #dfe8e3;
+  border-radius: 8px;
+  color: var(--ink);
+  background: #f4f8f5;
+  cursor: pointer;
+  text-align: left;
+}
+
+.period-icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 7px;
+  color: var(--sage-deep);
+  background: #e4eee8;
+}
+
+.period-icon .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.period-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.period-copy small {
+  color: var(--ink-faint);
+  font-size: 9px;
+}
+
+.period-copy strong {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.period-chevron {
+  width: 14px;
+  height: 14px;
+  color: var(--ink-faint);
+}
+
 .salary-overview {
   position: relative;
   overflow: hidden;
@@ -376,6 +510,7 @@ main {
 
 .salary-subline {
   justify-content: flex-start;
+  flex-wrap: wrap;
   margin-top: 9px;
   color: rgba(255, 255, 255, 0.62);
   font-size: 12px;
@@ -683,6 +818,11 @@ main {
   background: #f5f1ed;
 }
 
+.day-cell.is-half {
+  color: #735d31;
+  background: #f7efdf;
+}
+
 .day-cell.is-statutory {
   border-color: #e6bfc0;
   background: var(--rose-soft);
@@ -741,6 +881,10 @@ main {
 
 .day-cell.is-rest .day-state {
   color: #918985;
+}
+
+.day-cell.is-half .day-state {
+  color: #927538;
 }
 
 .day-flag {
@@ -1122,7 +1266,7 @@ main {
 
 .day-options {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 10px;
   margin-top: 16px;
 }
@@ -1131,9 +1275,9 @@ main {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
   min-height: 82px;
-  padding: 13px;
+  padding: 11px 9px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--panel);
@@ -1156,8 +1300,8 @@ main {
 
 .option-icon {
   display: grid;
-  width: 32px;
-  height: 32px;
+  width: 25px;
+  height: 25px;
   place-items: center;
   border-radius: 8px;
   color: var(--ink-soft);
@@ -1227,6 +1371,17 @@ main {
 .rest-option[aria-checked="true"] .option-check {
   border-color: #9b8f8a;
   background: #9b8f8a;
+}
+
+.half-option[aria-checked="true"] {
+  border-color: var(--butter);
+  background: var(--butter-soft);
+}
+
+.half-option[aria-checked="true"] .option-icon,
+.half-option[aria-checked="true"] .option-check {
+  border-color: var(--butter);
+  background: var(--butter);
 }
 
 .worker-list {
@@ -1552,6 +1707,28 @@ main {
   margin-bottom: 15px;
 }
 
+.period-date-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.period-date-fields .input-wrap {
+  padding: 0 9px;
+}
+
+.period-date-fields input[type="date"] {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.period-help {
+  margin: 11px 0 5px;
+  color: var(--ink-faint);
+  font-size: 9px;
+  line-height: 1.6;
+}
+
 .year-selector strong {
   text-align: center;
   font-size: 24px;
@@ -1643,6 +1820,16 @@ main {
 
 .toast.is-visible {
   opacity: 1;
+  transform: translate(50%, 0);
+}
+
+body.sheet-open .toast {
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  bottom: auto;
+  transform: translate(50%, -8px);
+}
+
+body.sheet-open .toast.is-visible {
   transform: translate(50%, 0);
 }
 
@@ -1790,7 +1977,8 @@ body.is-exporting .worker-switcher {
   }
 
   .day-option {
-    padding: 10px;
+    padding: 9px 7px;
+    gap: 5px;
   }
 
   .option-icon {

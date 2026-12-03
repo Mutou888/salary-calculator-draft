@@ -112,12 +112,15 @@ export function getHoliday(dateISO, holidayMap = HOLIDAYS_2026) {
 
 export function getDayPayMultiplier(dateISO, status, holidayMap = HOLIDAYS_2026) {
   const holiday = getHoliday(dateISO, holidayMap);
+  const workMultiplier =
+    holiday?.kind === "statutory" ? holiday.workMultiplier : 1;
+  const restMultiplier = holiday?.kind === "statutory" ? 1 : 0;
 
-  if (holiday?.kind === "statutory") {
-    return status === "work" ? holiday.workMultiplier : 1;
+  if (status === "half") {
+    return (workMultiplier + restMultiplier) / 2;
   }
 
-  return status === "work" ? 1 : 0;
+  return status === "rest" ? restMultiplier : workMultiplier;
 }
 
 export function buildDefaultMonth(
@@ -157,14 +160,30 @@ export function calculateMonth(
   settings = DEFAULT_SETTINGS,
   holidayMap = HOLIDAYS_2026,
 ) {
+  return calculateDateRange(
+    formatISODate(year, monthIndex, 1),
+    formatISODate(year, monthIndex, getDaysInMonth(year, monthIndex)),
+    (dateISO) => statuses[dateISO],
+    settings,
+    (dateISO) => getHoliday(dateISO, holidayMap),
+  );
+}
+
+export function calculateDateRange(
+  startISO,
+  endISO,
+  statusResolver,
+  settings = DEFAULT_SETTINGS,
+  holidayResolver = (dateISO) => getHoliday(dateISO),
+) {
   const baseSalary = Number(settings.baseSalary) || 0;
   const contractDays = Number(settings.contractDays) || 0;
   const dailyRate = contractDays > 0 ? baseSalary / contractDays : 0;
-  const totalDays = getDaysInMonth(year, monthIndex);
 
   const summary = {
     workDays: 0,
     restDays: 0,
+    halfDays: 0,
     statutoryDays: 0,
     paidHolidayDays: 0,
     attendanceBase: 0,
@@ -174,34 +193,43 @@ export function calculateMonth(
     paidDays: 0,
     totalPay: 0,
     dailyRate,
+    startISO,
+    endISO,
   };
 
-  for (let day = 1; day <= totalDays; day += 1) {
-    const dateISO = formatISODate(year, monthIndex, day);
-    const status = statuses[dateISO] === "rest" ? "rest" : "work";
-    const holiday = getHoliday(dateISO, holidayMap);
-    const multiplier = getDayPayMultiplier(dateISO, status, holidayMap);
+  let cursor = parseISODate(startISO);
+  const end = parseISODate(endISO);
 
+  while (cursor <= end) {
+    const dateISO = formatISODate(
+      cursor.getFullYear(),
+      cursor.getMonth(),
+      cursor.getDate(),
+    );
+    const resolvedStatus = statusResolver(dateISO);
+    const status =
+      resolvedStatus === "rest" || resolvedStatus === "half"
+        ? resolvedStatus
+        : "work";
+    const holiday = holidayResolver(dateISO);
+    const workMultiplier =
+      holiday?.kind === "statutory" ? holiday.workMultiplier : 1;
+    const restMultiplier = holiday?.kind === "statutory" ? 1 : 0;
+    const workFraction = status === "work" ? 1 : status === "half" ? 0.5 : 0;
+    const restFraction = status === "rest" ? 1 : status === "half" ? 0.5 : 0;
+
+    summary.workDays += workFraction;
+    summary.restDays += restFraction;
+    summary.halfDays += status === "half" ? 1 : 0;
     summary.statutoryDays += holiday?.kind === "statutory" ? 1 : 0;
+    summary.attendanceBase += dailyRate * workFraction;
+    summary.holidayRestPay += dailyRate * restFraction * restMultiplier;
+    summary.paidHolidayDays += restFraction * restMultiplier;
+    summary.overtimeUnits += workFraction * (workMultiplier - 1);
+    summary.overtimePremium +=
+      dailyRate * workFraction * (workMultiplier - 1);
 
-    if (status === "work") {
-      summary.workDays += 1;
-      summary.attendanceBase += dailyRate;
-
-      if (multiplier > 1) {
-        summary.overtimeUnits += multiplier - 1;
-        summary.overtimePremium += dailyRate * (multiplier - 1);
-      }
-    } else {
-      summary.restDays += 1;
-    }
-
-    if (status === "rest" && holiday?.kind === "statutory") {
-      summary.paidHolidayDays += 1;
-      summary.holidayRestPay += dailyRate;
-    }
-
-    summary.paidDays += multiplier;
+    cursor.setDate(cursor.getDate() + 1);
   }
 
   summary.totalPay =
@@ -209,4 +237,9 @@ export function calculateMonth(
   summary.paidDays = dailyRate > 0 ? summary.totalPay / dailyRate : 0;
 
   return summary;
+}
+
+function parseISODate(dateISO) {
+  const [year, month, day] = dateISO.split("-").map(Number);
+  return new Date(year, month - 1, day, 12);
 }

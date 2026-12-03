@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   HOLIDAYS_2026,
   buildDefaultMonth,
+  calculateDateRange,
   calculateMonth,
   getDayPayMultiplier,
 } from "../salary-core.js";
@@ -24,6 +25,7 @@ test("2026 年共有 13 个法定节假日", () => {
 test("普通日上班为 1 倍，休息为 0 倍", () => {
   assert.equal(getDayPayMultiplier("2026-12-04", "work"), 1);
   assert.equal(getDayPayMultiplier("2026-12-04", "rest"), 0);
+  assert.equal(getDayPayMultiplier("2026-12-04", "half"), 0.5);
 });
 
 test("国庆法定日休息为 1 倍，上班为 2 倍", () => {
@@ -33,9 +35,32 @@ test("国庆法定日休息为 1 倍，上班为 2 倍", () => {
 
 test("春节法定日上班为 3 倍，其他节假日调休上班为 1 倍", () => {
   assert.equal(getDayPayMultiplier("2026-02-16", "work"), 3);
+  assert.equal(getDayPayMultiplier("2026-02-16", "half"), 2);
+  assert.equal(getDayPayMultiplier("2026-10-01", "half"), 1.5);
   assert.equal(getDayPayMultiplier("2026-10-04", "work"), 1);
   assert.equal(getDayPayMultiplier("2026-10-04", "rest"), 0);
   assert.equal(getDayPayMultiplier("2026-10-10", "work"), 1);
+});
+
+test("自定义结算区间可以跨月汇总上班、半天和休息", () => {
+  const statuses = {
+    "2026-12-31": "half",
+    "2027-01-01": "work",
+    "2027-01-02": "rest",
+  };
+  const summary = calculateDateRange(
+    "2026-12-31",
+    "2027-01-02",
+    (dateISO) => statuses[dateISO],
+    { baseSalary: 2600, contractDays: 26, defaultTemplate: "single" },
+    () => null,
+  );
+
+  assert.equal(summary.dailyRate, 100);
+  assert.equal(summary.workDays, 1.5);
+  assert.equal(summary.restDays, 1.5);
+  assert.equal(summary.halfDays, 1);
+  assert.equal(summary.totalPay, 150);
 });
 
 test("12 月单休排班计算为 27 个上班日、4 个休息日", () => {

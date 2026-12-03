@@ -1,7 +1,7 @@
 {
   "name": "薪水计算器",
   "short_name": "薪水计算器",
-  "description": "多人使用的阿姨排班与工资记录工具，支持跨年度节假日、记录锁定和长图导出。",
+  "description": "私人的阿姨排班与工资记录工具，支持半天、跨月结算周期、跨年度节假日和长图导出。",
   "lang": "zh-CN",
   "start_url": "./index.html",
   "scope": "./",
