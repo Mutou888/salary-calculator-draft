@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>薪水计算器功能说明书</title>
+    <style>
+      :root {
+        --page: #f3efed;
+        --paper: #fffdfb;
+        --ink: #4f4847;
+        --muted: #7e7471;
+        --faint: #a79d98;
+        --line: #e5d9d5;
+        --rose: #b77f82;
+        --rose-deep: #8b5e64;
+        --rose-soft: #f3e3e4;
+        --sage: #809a8e;
+        --sage-deep: #5d756a;
+        --sage-soft: #e6efea;
+        --blue: #89a4b4;
+        --blue-soft: #e9f0f4;
+        --butter: #c4a36b;
+        --butter-soft: #f8efdd;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        background: var(--page);
+        color: var(--ink);
+        font-family:
+          "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system,
+          BlinkMacSystemFont, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      body {
+        display: flex;
+        justify-content: center;
+      }
+
+      .poster {
+        width: 1080px;
+        padding: 68px 64px 56px;
+        background:
+          linear-gradient(rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0.38)),
+          repeating-linear-gradient(
+            135deg,
+            transparent 0 34px,
+            rgba(183, 127, 130, 0.022) 34px 35px
+          ),
+          var(--page);
+      }
+
+      .hero {
+        position: relative;
+        overflow: hidden;
+        padding: 52px 54px 46px;
+        border-radius: 30px;
+        color: #fffaf8;
+        background: #987477;
+      }
+
+      .hero::after {
+        position: absolute;
+        top: -95px;
+        right: -70px;
+        width: 330px;
+        height: 330px;
+        border: 2px solid rgba(255, 255, 255, 0.1);
+        border-radius: 50%;
+        box-shadow:
+          0 0 0 54px rgba(255, 255, 255, 0.028),
+          0 0 0 108px rgba(255, 255, 255, 0.018);
+        content: "";
+      }
+
+      .brand-row {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        margin-bottom: 40px;
+      }
+
+      .brand-icon {
+        display: grid;
+        width: 84px;
+        height: 84px;
+        place-items: center;
+        border: 2px solid rgba(255, 255, 255, 0.46);
+        border-radius: 24px;
+        color: #8b5e64;
+        background: #fffaf8;
+        box-shadow: 0 12px 30px rgba(70, 48, 50, 0.16);
+        font-size: 42px;
+        font-weight: 800;
+      }
+
+      .brand-copy small {
+        display: block;
+        margin-bottom: 6px;
+        color: #ead8d6;
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+      }
+
+      .brand-copy strong {
+        font-size: 37px;
+        letter-spacing: -0.02em;
+      }
+
+      .hero h1 {
+        position: relative;
+        z-index: 1;
+        width: 750px;
+        margin: 0;
+        font-size: 72px;
+        font-weight: 780;
+        line-height: 1.16;
+        letter-spacing: -0.04em;
+      }
+
+      .hero p {
+        position: relative;
+        z-index: 1;
+        width: 810px;
+        margin: 22px 0 0;
+        color: rgba(255, 250, 248, 0.75);
+        font-size: 24px;
+        line-height: 1.75;
+      }
+
+      .hero-badge {
+        position: absolute;
+        right: 50px;
+        bottom: 45px;
+        padding: 12px 20px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 999px;
+        color: #fff5f1;
+        background: rgba(255, 255, 255, 0.09);
+        font-size: 18px;
+        font-weight: 650;
+      }
+
+      .feature-strip {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+        margin: 22px 0 52px;
+      }
+
+      .feature-chip {
+        display: flex;
+        min-height: 96px;
+        padding: 19px 20px;
+        align-items: center;
+        gap: 15px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: rgba(255, 253, 251, 0.9);
+      }
+
+      .feature-chip .icon-box {
+        display: grid;
+        width: 51px;
+        height: 51px;
+        flex: 0 0 auto;
+        place-items: center;
+        border-radius: 14px;
+        color: var(--rose-deep);
+        background: var(--rose-soft);
+        font-size: 22px;
+        font-weight: 800;
+      }
+
+      .feature-chip:nth-child(2n) .icon-box {
+        color: var(--sage-deep);
+        background: var(--sage-soft);
+      }
+
+      .feature-chip:nth-child(3n) .icon-box {
+        color: #6d5630;
+        background: var(--butter-soft);
+      }
+
+      .feature-chip strong {
+        display: block;
+        margin-bottom: 4px;
+        font-size: 22px;
+      }
+
+      .feature-chip span {
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 1.5;
+      }
+
+      .chapter {
+        margin-top: 46px;
+      }
+
+      .chapter-head {
+        display: flex;
+        align-items: flex-end;
+        gap: 14px;
+        margin-bottom: 24px;
+      }
+
+      .chapter-number {
+        color: var(--rose);
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+      }
+
+      .chapter-head h2 {
+        margin: 0;
+        font-size: 40px;
+        letter-spacing: -0.03em;
+      }
+
+      .chapter-head p {
+        margin: 0 0 5px auto;
+        color: var(--faint);
+        font-size: 16px;
+      }
+
+      .two-column {
+        display: grid;
+        grid-template-columns: 390px 1fr;
+        gap: 42px;
+        align-items: start;
+      }
+
+      .phone-frame {
+        overflow: hidden;
+        width: 100%;
+        padding: 9px;
+        border: 1px solid #d7c8c3;
+        border-radius: 42px;
+        background: #3d3938;
+        box-shadow: 0 28px 58px rgba(79, 72, 71, 0.18);
+      }
+
+      .phone-frame img {
+        display: block;
+        width: 100%;
+        border-radius: 33px;
+      }
+
+      .phone-caption {
+        margin: 16px 8px 0;
+        color: var(--faint);
+        font-size: 14px;
+        text-align: center;
+      }
+
+      .steps {
+        display: grid;
+        gap: 15px;
+      }
+
+      .step-card {
+        display: grid;
+        grid-template-columns: 50px 1fr;
+        gap: 17px;
+        padding: 22px 23px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: rgba(255, 253, 251, 0.9);
+      }
+
+      .step-card .number {
+        display: grid;
+        width: 50px;
+        height: 50px;
+        place-items: center;
+        border-radius: 50%;
+        color: #fff;
+        background: var(--rose);
+        font-size: 20px;
+        font-weight: 800;
+      }
+
+      .step-card h3 {
+        margin: 1px 0 6px;
+        font-size: 23px;
+      }
+
+      .step-card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 17px;
+        line-height: 1.65;
+      }
+
+      .callout {
+        display: flex;
+        align-items: flex-start;
+        gap: 13px;
+        margin-top: 3px;
+        padding: 18px 20px;
+        border: 1px solid #e7d2d3;
+        border-radius: 16px;
+        color: #78555a;
+        background: #fff4f4;
+        font-size: 16px;
+        line-height: 1.65;
+      }
+
+      .callout b {
+        color: var(--rose-deep);
+      }
+
+      .section-panel {
+        padding: 32px;
+        border: 1px solid var(--line);
+        border-radius: 22px;
+        background: rgba(255, 253, 251, 0.92);
+      }
+
+      .section-panel h3 {
+        margin: 0 0 12px;
+        font-size: 27px;
+      }
+
+      .section-panel p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 17px;
+        line-height: 1.72;
+      }
+
+      .mini-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+      }
+
+      .mini-card {
+        padding: 22px;
+        border-radius: 18px;
+        background: var(--paper);
+        border: 1px solid var(--line);
+      }
+
+      .mini-card strong {
+        display: block;
+        margin-bottom: 7px;
+        font-size: 21px;
+      }
+
+      .mini-card p {
+        font-size: 16px;
+        line-height: 1.62;
+      }
+
+      .mini-card .tag {
+        display: inline-block;
+        margin-bottom: 13px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        color: var(--sage-deep);
+        background: var(--sage-soft);
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .mini-card:nth-child(2) .tag {
+        color: #6d5630;
+        background: var(--butter-soft);
+      }
+
+      .mini-card:nth-child(3) .tag {
+        color: #557184;
+        background: var(--blue-soft);
+      }
+
+      .mini-card:nth-child(4) .tag {
+        color: var(--rose-deep);
+        background: var(--rose-soft);
+      }
+
+      .screens-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 34px;
+        align-items: start;
+        margin-top: 26px;
+      }
+
+      .rules {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 13px;
+        margin-top: 22px;
+      }
+
+      .rule {
+        display: flex;
+        min-height: 82px;
+        padding: 17px 19px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        border-radius: 16px;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        font-size: 17px;
+      }
+
+      .rule b {
+        color: var(--rose-deep);
+        font-size: 22px;
+        white-space: nowrap;
+      }
+
+      .rule.spring {
+        border-color: #e6c8c9;
+        background: #fff4f4;
+      }
+
+      .rule.spring b {
+        color: #ad6268;
+      }
+
+      .actions-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 15px;
+      }
+
+      .action-card {
+        min-height: 220px;
+        padding: 25px;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: var(--paper);
+      }
+
+      .action-icon {
+        display: grid;
+        width: 54px;
+        height: 54px;
+        margin-bottom: 18px;
+        place-items: center;
+        border-radius: 15px;
+        color: var(--rose-deep);
+        background: var(--rose-soft);
+        font-size: 25px;
+        font-weight: 800;
+      }
+
+      .action-card:nth-child(2) .action-icon {
+        color: var(--sage-deep);
+        background: var(--sage-soft);
+      }
+
+      .action-card:nth-child(3) .action-icon {
+        color: #657b89;
+        background: var(--blue-soft);
+      }
+
+      .action-card h3 {
+        margin: 0 0 9px;
+        font-size: 23px;
+      }
+
+      .action-card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 16px;
+        line-height: 1.7;
+      }
+
+      .privacy-panel {
+        display: grid;
+        grid-template-columns: 82px 1fr;
+        gap: 22px;
+        margin-top: 50px;
+        padding: 30px 32px;
+        border: 1px solid #d7e4dd;
+        border-radius: 22px;
+        background: var(--sage-soft);
+      }
+
+      .privacy-icon {
+        display: grid;
+        width: 82px;
+        height: 82px;
+        place-items: center;
+        border-radius: 24px;
+        color: #fff;
+        background: var(--sage);
+        font-size: 35px;
+        font-weight: 800;
+      }
+
+      .privacy-panel h2 {
+        margin: 2px 0 8px;
+        color: var(--sage-deep);
+        font-size: 28px;
+      }
+
+      .privacy-panel p {
+        margin: 0;
+        color: #667a71;
+        font-size: 17px;
+        line-height: 1.72;
+      }
+
+      .footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        margin-top: 34px;
+        padding: 0 4px;
+        color: var(--faint);
+        font-size: 14px;
+      }
+
+      .footer strong {
+        color: var(--rose-deep);
+        font-size: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="poster">
+      <header class="hero">
+        <div class="brand-row">
+          <div class="brand-icon">薪</div>
+          <div class="brand-copy">
+            <small>温柔记账 · 私有账本</small>
+            <strong>薪水计算器</strong>
+          </div>
+        </div>
+        <h1>功能与使用说明</h1>
+        <p>
+          记录阿姨每天的上班、半天和休息，自动汇总工资。支持私人访问码、多阿姨独立账本、自定义结算周期、法定节假日和工资长图分享。
+        </p>
+        <span class="hero-badge">一张图看懂全部功能</span>
+      </header>
+
+      <section class="feature-strip">
+        <div class="feature-chip">
+          <span class="icon-box">密</span>
+          <div><strong>私人账本</strong><span>访问码隔离，加密保存</span></div>
+        </div>
+        <div class="feature-chip">
+          <span class="icon-box">多</span>
+          <div><strong>多位阿姨</strong><span>每人独立工资与排班</span></div>
+        </div>
+        <div class="feature-chip">
+          <span class="icon-box">半</span>
+          <div><strong>半天记录</strong><span>支持 0.5 天工资折算</span></div>
+        </div>
+        <div class="feature-chip">
+          <span class="icon-box">期</span>
+          <div><strong>自定义周期</strong><span>跨月计算发薪区间</span></div>
+        </div>
+        <div class="feature-chip">
+          <span class="icon-box">假</span>
+          <div><strong>法定节假日</strong><span>按国务院通知自动同步</span></div>
+        </div>
+        <div class="feature-chip">
+          <span class="icon-box">图</span>
+          <div><strong>工资长图</strong><span>发给阿姨确认与留档</span></div>
+        </div>
+      </section>
+
+      <section class="chapter">
+        <div class="chapter-head">
+          <span class="chapter-number">01</span>
+          <h2>第一次打开：建立私人账本</h2>
+          <p>首次进入为空账本</p>
+        </div>
+        <div class="two-column">
+          <div>
+            <div class="phone-frame"><img src="./manual-assets/access.png" alt="创建私人访问码" /></div>
+            <div class="phone-caption">首次打开先创建访问码</div>
+          </div>
+          <div class="steps">
+            <div class="step-card">
+              <span class="number">1</span>
+              <div><h3>设置私人访问码</h3><p>至少 4 位。访问码用于加密保护阿姨和工资记录，不上传服务器。</p></div>
+            </div>
+            <div class="step-card">
+              <span class="number">2</span>
+              <div><h3>记住自己的访问码</h3><p>每次重新打开 APP 都需要解锁。不同访问码对应完全独立的本地账本。</p></div>
+            </div>
+            <div class="step-card">
+              <span class="number">3</span>
+              <div><h3>添加自己的阿姨</h3><p>填写阿姨称呼、月薪基准和基准天数。不会看到其他用户添加的阿姨。</p></div>
+            </div>
+            <div class="callout">
+              <b>隐私提示</b>
+              <span>账本数据加密保存在当前手机。若遗失访问码，无法恢复原账本。</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="chapter">
+        <div class="chapter-head">
+          <span class="chapter-number">02</span>
+          <h2>每天怎么记：上班、半天、休息</h2>
+          <p>点日期即可修改</p>
+        </div>
+        <div class="two-column">
+          <div>
+            <div class="phone-frame"><img src="./manual-assets/main.png" alt="薪水计算器主界面" /></div>
+            <div class="phone-caption">首页自动汇总本期工资</div>
+          </div>
+          <div class="steps">
+            <div class="mini-grid">
+              <div class="mini-card">
+                <span class="tag">上班</span>
+                <strong>正常出勤</strong>
+                <p>普通日按 1 倍日薪计算。</p>
+              </div>
+              <div class="mini-card">
+                <span class="tag">半天</span>
+                <strong>半天请假</strong>
+                <p>普通日按 0.5 倍日薪计算，工资自动折算。</p>
+              </div>
+              <div class="mini-card">
+                <span class="tag">休息</span>
+                <strong>正常休息</strong>
+                <p>普通休息日不计薪；法定节假日休息照常计薪。</p>
+              </div>
+              <div class="mini-card">
+                <span class="tag">多阿姨</span>
+                <strong>独立记录</strong>
+                <p>每位阿姨有独立工资设置、排班与结算周期。</p>
+              </div>
+            </div>
+            <div class="callout">
+              <b>小提醒</b>
+              <span>日历上的“法”“假”“调”标记分别代表法定节假日、节假日调休和补班日。</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="chapter">
+        <div class="chapter-head">
+          <span class="chapter-number">03</span>
+          <h2>工资怎么算：日薪与节假日规则</h2>
+          <p>自动计算，无需手算</p>
+        </div>
+        <div class="section-panel">
+          <h3>日薪 = 月薪基准 ÷ 基准天数</h3>
+          <p>例如月薪 9,500 元、基准 26 天，则日薪约为 365.38 元。每位阿姨都可以单独设置月薪和基准天数。</p>
+          <div class="rules">
+            <div class="rule"><span>普通上班</span><b>1 倍日薪</b></div>
+            <div class="rule"><span>普通半天</span><b>0.5 倍日薪</b></div>
+            <div class="rule"><span>普通休息</span><b>不计薪</b></div>
+            <div class="rule"><span>法定假日休息</span><b>照常计 1 倍</b></div>
+            <div class="rule spring"><span>春节法定假日上班</span><b>3 倍日薪</b></div>
+            <div class="rule"><span>其他法定假日上班</span><b>2 倍日薪</b></div>
+            <div class="rule"><span>春节法定半天</span><b>2 倍日薪</b></div>
+            <div class="rule"><span>其他法定半天</span><b>1.5 倍日薪</b></div>
+            <div class="rule"><span>节假日调休、补班上班</span><b>1 倍日薪</b></div>
+          </div>
+        </div>
+
+        <div class="screens-row">
+          <div>
+            <div class="phone-frame"><img src="./manual-assets/day.png" alt="选择半天、休息或上班" /></div>
+            <div class="phone-caption">点击日期选择当天状态</div>
+          </div>
+          <div>
+            <div class="phone-frame"><img src="./manual-assets/period.png" alt="设置自定义结算周期" /></div>
+            <div class="phone-caption">自定义开始与结束日期</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="chapter">
+        <div class="chapter-head">
+          <span class="chapter-number">04</span>
+          <h2>发薪前后：周期、锁定与导图</h2>
+          <p>减少漏记和争议</p>
+        </div>
+        <div class="actions-grid">
+          <div class="action-card">
+            <div class="action-icon">期</div>
+            <h3>自定义结算周期</h3>
+            <p>设置实际开始和结束日期，可以跨月汇总。例如 12 月 26 日至次年 1 月 25 日。</p>
+          </div>
+          <div class="action-card">
+            <div class="action-icon">锁</div>
+            <h3>保存锁定与解锁</h3>
+            <p>点击“保存记录”固定已有日期。录错时点击“解锁修改”，修正后再次保存重新锁定。</p>
+          </div>
+          <div class="action-card">
+            <div class="action-icon">图</div>
+            <h3>工资长图分享</h3>
+            <p>点击“长图下载”生成完整记录，可保存到相册或通过系统分享发给阿姨确认。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="privacy-panel">
+        <div class="privacy-icon">密</div>
+        <div>
+          <h2>每位用户的数据互相隔离</h2>
+          <p>
+            访问码只保存在你自己的手机，不同访问码对应不同加密账本。网页版、iOS 和 Android APP 均使用相同的私人保护机制。
+          </p>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span>薪水计算器 · 家庭排班与工资记录</span>
+        <strong>mutou888.github.io/salary-calculator-draft</strong>
+      </footer>
+    </main>
+  </body>
+</html>
