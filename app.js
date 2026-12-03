@@ -14,7 +14,8 @@ import { buildHolidayMap, fetchHolidaySchedule } from "./holiday-service.js";
 
 const STORAGE_KEY = "salary-calculator-state-v3";
 const LEGACY_STORAGE_KEY = "salary-calculator-state-v1";
-const VAULTS_STORAGE_KEY = "salary-calculator-vaults-v1";
+const VAULTS_STORAGE_KEY = "salary-calculator-vaults-v2";
+const DEPRECATED_VAULTS_STORAGE_KEY = "salary-calculator-vaults-v1";
 const MIN_YEAR = 2000;
 const MAX_YEAR = 2100;
 const OFFICIAL_2026_URL =
@@ -176,33 +177,6 @@ let exportBusy = false;
 renderAccessScreen();
 registerServiceWorker();
 
-function loadLegacyState() {
-  try {
-    const current = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-    if (current) return normalizeState(current);
-
-    const legacy = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY) || "null");
-    if (legacy?.settings && legacy?.months) {
-      const worker = createWorker("阿姨", legacy.settings, legacy.months);
-      return {
-        version: 3,
-        activeWorkerId: worker.id,
-        workers: [worker],
-        holidayYears: {},
-      };
-    }
-  } catch {
-    // Fall through to a clean local profile.
-  }
-
-  return {
-    version: 3,
-    activeWorkerId: null,
-    workers: [],
-    holidayYears: {},
-  };
-}
-
 function createEmptyState() {
   return {
     version: 3,
@@ -281,10 +255,7 @@ async function createPrivateVault(code) {
   try {
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const key = await deriveVaultKey(code, salt);
-    const initialState =
-      vaults.length === 0
-        ? loadLegacyState() || createEmptyState()
-        : createEmptyState();
+    const initialState = createEmptyState();
     const encrypted = await encryptJson(initialState, key);
     const vault = {
       id: createId(),
@@ -297,6 +268,7 @@ async function createPrivateVault(code) {
 
     vaults.push(vault);
     localStorage.setItem(VAULTS_STORAGE_KEY, JSON.stringify(vaults));
+    localStorage.removeItem(DEPRECATED_VAULTS_STORAGE_KEY);
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(LEGACY_STORAGE_KEY);
     activeVaultId = vault.id;
