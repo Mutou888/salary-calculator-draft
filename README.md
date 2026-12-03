@@ -34,6 +34,9 @@ python3 -m http.server 4173
 - iOS 工程可以打开 `ios/App/App.xcworkspace`，配置 Apple Developer Team 后归档上传 TestFlight / App Store。
 - 原生 APP 中的工资长图会调用系统分享面板保存到相册或发送给阿姨。
 
+Android 0.2.0 测试 APK：
+https://github.com/Mutou888/salary-calculator-draft/releases/download/v0.2.0/salary-calculator-android-0.2.0.apk
+
 完整构建说明见 [NATIVE_BUILD.md](./NATIVE_BUILD.md)。
 
 ## 测试
