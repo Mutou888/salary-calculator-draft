@@ -11,6 +11,7 @@
 - 每日排班：点击日期切换上班、半天或休息，自动计算工资。
 - 自定义结算周期：可任选开始和结束日期，支持跨月汇总工资。
 - 固定保存：点击“保存记录”后，当月已过去的日期会锁定，之后可继续记录并再次保存。
+- 可逆锁定：如果发现之前录错，可以点击“解锁修改”，修正后再次保存重新锁定。
 - 长期使用：支持 2000 至 2100 年，可跨年跳转月份。
 - 节假日同步：导航到新年度时自动读取通知镜像并缓存，国务院原文链接会随数据展示；离线时使用已缓存数据或法定日期兜底。
 - 长图下载：生成当前阿姨的整月工资长图，可下载或通过 iPhone 分享面板保存到相册。
@@ -34,8 +35,8 @@ python3 -m http.server 4173
 - iOS 工程可以打开 `ios/App/App.xcworkspace`，配置 Apple Developer Team 后归档上传 TestFlight / App Store。
 - 原生 APP 中的工资长图会调用系统分享面板保存到相册或发送给阿姨。
 
-Android 0.2.0 测试 APK：
-https://github.com/Mutou888/salary-calculator-draft/releases/download/v0.2.0/salary-calculator-android-0.2.0.apk
+Android 0.2.1 测试 APK：
+https://github.com/Mutou888/salary-calculator-draft/releases/download/v0.2.1/salary-calculator-android-0.2.1.apk
 
 完整构建说明见 [NATIVE_BUILD.md](./NATIVE_BUILD.md)。
 

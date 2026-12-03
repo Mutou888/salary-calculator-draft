@@ -89,6 +89,13 @@ const elements = {
   exportButtonLabel: document.querySelector("#exportButtonLabel"),
   lockStatus: document.querySelector("#lockStatus"),
   lockStatusText: document.querySelector("#lockStatusText"),
+  unlockRecordButton: document.querySelector("#unlockRecordButton"),
+  unlockSheet: document.querySelector("#unlockSheet"),
+  unlockBackdrop: document.querySelector("#unlockBackdrop"),
+  unlockClose: document.querySelector("#unlockClose"),
+  unlockRangeText: document.querySelector("#unlockRangeText"),
+  cancelUnlockButton: document.querySelector("#cancelUnlockButton"),
+  confirmUnlockButton: document.querySelector("#confirmUnlockButton"),
   ruleHeading: document.querySelector("#ruleHeading"),
   ruleDescription: document.querySelector("#ruleDescription"),
   ruleSourceLink: document.querySelector("#ruleSourceLink"),
@@ -1016,6 +1023,23 @@ function saveCurrentMonth() {
   showToast(`已固定至 ${formatMonthDay(cutoff)}`);
 }
 
+function openUnlockSheet() {
+  const record = getCurrentRecord();
+  if (!record.savedThrough) return;
+  elements.unlockRangeText.textContent =
+    `${formatMonthDay(monthStartISO())} - ${formatMonthDay(record.savedThrough)}`;
+  openSheet(elements.unlockSheet, elements.unlockBackdrop);
+}
+
+function confirmUnlockMonth() {
+  const record = getCurrentRecord();
+  record.savedThrough = null;
+  saveState();
+  closeUnlockSheet();
+  render();
+  showToast("已解锁，修改后请重新保存");
+}
+
 function getSaveCutoff() {
   const currentMonthKey = monthKey(now.getFullYear(), now.getMonth());
   const currentViewKey = monthKey(viewYear, viewMonth);
@@ -1576,6 +1600,7 @@ function closeSheet(sheet, backdrop) {
 function closeAllSheets(restoreFocus = true) {
   for (const [sheet, backdrop] of [
     [elements.daySheet, elements.daySheetBackdrop],
+    [elements.unlockSheet, elements.unlockBackdrop],
     [elements.periodSheet, elements.periodBackdrop],
     [elements.workerSheet, elements.workerBackdrop],
     [elements.monthSheet, elements.monthBackdrop],
@@ -1592,6 +1617,10 @@ function closeAllSheets(restoreFocus = true) {
 function closeDaySheet() {
   activeDateISO = null;
   closeSheet(elements.daySheet, elements.daySheetBackdrop);
+}
+
+function closeUnlockSheet() {
+  closeSheet(elements.unlockSheet, elements.unlockBackdrop);
 }
 
 function closeWorkerSheet() {
@@ -1752,6 +1781,11 @@ elements.calendarHeading.addEventListener("click", openMonthPicker);
 elements.todayButton.addEventListener("click", goToToday);
 elements.daySheetClose.addEventListener("click", closeDaySheet);
 elements.daySheetBackdrop.addEventListener("click", closeDaySheet);
+elements.unlockRecordButton.addEventListener("click", openUnlockSheet);
+elements.unlockClose.addEventListener("click", closeUnlockSheet);
+elements.unlockBackdrop.addEventListener("click", closeUnlockSheet);
+elements.cancelUnlockButton.addEventListener("click", closeUnlockSheet);
+elements.confirmUnlockButton.addEventListener("click", confirmUnlockMonth);
 elements.chooseRest.addEventListener("click", () => chooseDayStatus("rest"));
 elements.chooseHalf.addEventListener("click", () => chooseDayStatus("half"));
 elements.chooseWork.addEventListener("click", () => chooseDayStatus("work"));

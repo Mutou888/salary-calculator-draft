@@ -1,4 +1,4 @@
-const CACHE_NAME = "salary-calculator-v11";
+const CACHE_NAME = "salary-calculator-v12";
 const APP_SHELL = [
   "./",
   "./index.html",
